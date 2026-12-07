@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA403226.a403226_reduced_weight_decomposition",
+    "OeisA403226.linear_regime_subcritical_and_critical",
+    "OeisA403226.hardy_ramanujan_partition_asymptotic",
+    "OeisA403226.dual_euler_mascheroni_saddle_limit",
+    "OeisA403226.reducedCoreCount_asymptotic",
+    "OeisA403226.oeis_a403226",
+    "OeisA403226.linear_regime_supercritical_asymptotic"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

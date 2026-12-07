@@ -1,0 +1,841 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs,enumitem,placeins}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\setlist[enumerate]{label=\textup{(\arabic*)},leftmargin=2.4em,itemsep=2pt,topsep=4pt}
+\setlist[itemize]{leftmargin=1.8em,itemsep=2pt,topsep=4pt}
+\raggedbottom
+
+\newcommand{\ghline}[1]{\href{https://github.com/shubhamphal/oeis-a403226/blob/main/OeisA403226.lean\#L#1}{\texttt{L#1}}}
+
+\title[Integer Partitions by Sum of Distinct Multiplicities (OEIS A403226)]{Asymptotic Enumeration of Integer Partitions by Sum of Distinct Multiplicities and Resolution of OEIS Conjecture A403226}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11P82, 05A17; Secondary 05A16, 60F05.}
+\keywords{Integer partitions, distinct multiplicities, Euler--Mascheroni constant, Hardy--Ramanujan asymptotic, saddle-point method, local central limit theorem, OEIS A403226}
+
+\begin{document}
+
+\begin{abstract}
+For an integer partition $\lambda$, let $\mathcal{M}(\lambda)$ denote the set of distinct positive part multiplicities of $\lambda$, and let $R(\lambda) = \sum_{m \in \mathcal{M}(\lambda)} m$ be their sum. Entry A403226 of the On-Line Encyclopedia of Integer Sequences enumerates integer partitions $\lambda$ of $2n$ with $R(\lambda) = n$ and records the open conjecture of Vladeta Jovovic asserting that $a(n) \sim C\, e^{\pi\sqrt{2n/3}} / n^{5/4}$ as $n \to \infty$, where $C = \sqrt{\pi}\, e^{3(1 - \gamma)/2} / (4 \cdot 2^{1/4} \cdot 3^{3/4})$ and $\gamma$ is the Euler--Mascheroni constant. This paper proves the conjecture unconditionally and resolves the two-parameter linear family $a_{c, b}(n) = |\{\lambda \vdash c n + b : R(\lambda) = n\}|$ for all integers $c \ge 0$ and $b \in \mathbb{Z}$. Extracting the multiplicity of the part $1$ yields the exact decomposition $a(n) = \tilde{a}(n) - e(n)$ for all $n \ge 0$, where $\tilde{a}(w)$ counts unit-free partitions $\mu$ of reduced weight $W(\mu) = |\mu| - R(\mu) = w$ and the collision defect satisfies $e(n) \le 4(n + 1)^2 e^{(2\pi/3)\sqrt{n}}$. For $c = 1$, $a_{1, b}(n)$ vanishes when $b < 0$ and stabilizes when $b \ge 0$ to $a_{1, b}(n) = \tilde{a}(b)$ for all $n > 2b$, with sharp threshold $a_{1, b}(2b) = \tilde{a}(b) - 1$ for every $b \ge 1$. To determine the asymptotic behavior of $\tilde{a}(n)$, a decoupled multiplicity-cutoff product law at $\varepsilon_n = \pi/\sqrt{6n}$ and $M_n = \lfloor \varepsilon_n^{-3/4} \rfloor$ separates macroscopic multiplicities $m > M_n$ on bounded parts, contributing an exponential-moment factor $(M_n \varepsilon_n)^{-1} e^{1 - \gamma}$, from mesoscopic multiplicities $m \le M_n$, which concentrate through negative association at $\log(M_n \sqrt{\varepsilon_n}) + (1 - \gamma)/2 + o(1)$. Canceling $M_n$ yields $\varepsilon_n^{-1/2} e^{3(1 - \gamma)/2}$, and conditional Bernoulli smoothing with Fourier inversion proves $\tilde{a}(n) \sim C\, e^{\pi\sqrt{2n/3}} / n^{5/4}$, an elementary proof of the Hardy--Ramanujan formula for $p(n)$, the shift-invariant law $a_{c, b}(n) \sim (C / (c - 1)^{5/4})\, e^{\pi\sqrt{2(c - 1)n/3}} / n^{5/4}$ for all $c \ge 2$ and $b \in \mathbb{Z}$, and $a(n) / p(n) \sim \sqrt{\pi}\, e^{3(1 - \gamma)/2} / (6n)^{1/4}$. All results are proved by elementary methods without modular forms or Tauberian theorems.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+\subsection{Background and the dual-scale phenomenon}\label{subsec:bg}
+
+Let $p(n)$ denote the number of integer partitions of a nonnegative integer $n$. Write a partition $\lambda \vdash m$ in frequency notation as $\lambda = (1^{g(1)}, 2^{g(2)}, 3^{g(3)}, \dots)$, where $g(k) \ge 0$ is the multiplicity of the part $k \ge 1$ and $\sum_{k \ge 1} k g(k) = m$. The \emph{distinct multiplicity set} and the \emph{sum of distinct multiplicities} of $\lambda$ are
+\begin{equation}\label{eq:1.1}
+\mathcal{M}(\lambda) = \bigl\{g(k) : k \ge 1,\; g(k) \ge 1\bigr\},
+\qquad
+R(\lambda) = \sum_{r \in \mathcal{M}(\lambda)} r.
+\end{equation}
+In the conjugate Young diagram $\lambda'$, the multiplicities $g(k) = \lambda'_k - \lambda'_{k + 1}$ are the consecutive column-height drops, so $R(\lambda)$ is the sum of the distinct positive step sizes of $\lambda'$. Because each distinct multiplicity $r \in \mathcal{M}(\lambda)$ arises from at least one part $k \ge 1$, every partition $\lambda \vdash m$ satisfies $0 \le R(\lambda) \le m$, with $R(\lambda) = m$ if and only if $\lambda = (1^m)$.
+
+On December 4, 2026, Vladeta Jovovic introduced sequence A403226 in the On-Line Encyclopedia of Integer Sequences \cite{Jov26}, defined for every integer $n \ge 0$ by
+\begin{equation}\label{eq:1.2}
+a(n) = \bigl|\{\lambda \vdash 2n : R(\lambda) = n\}\bigr|,
+\end{equation}
+beginning $1, 1, 1, 2, 3, 3, 7, 8, 15, 18, 28, 36, 54, 69, 94, 113, 169$ for $n = 0, 1, \dots, 16$, and formulated the open conjecture that as $n \to \infty$,
+\begin{equation}\label{eq:1.3}
+a(n) \sim C\, \frac{e^{\pi\sqrt{2n/3}}}{n^{5/4}},
+\qquad
+C = \frac{\sqrt{\pi}\, e^{3(1 - \gamma)/2}}{4 \cdot 2^{1/4} \cdot 3^{3/4}} = 0.308202289597815590728\dots,
+\end{equation}
+where $\gamma = 0.5772156649015328606065\dots$ denotes the Euler--Mascheroni constant, defined by $\gamma = \lim_{N \to \infty} \bigl(\sum_{j = 1}^{N} j^{-1} - \log N\bigr)$.
+
+Comparing \eqref{eq:1.3} with the classical Hardy--Ramanujan asymptotic formula \cite{HR18}
+\begin{equation}\label{eq:1.4}
+p(n) \sim \frac{e^{\pi\sqrt{2n/3}}}{4 n \sqrt{3}} \qquad (n \to \infty)
+\end{equation}
+reveals two notable features. First, although $a(n)$ counts a constrained subfamily of partitions of $2n$, its exponential growth rate matches that of $p(n)$ rather than $p(2n)$, while its algebraic prefactor $n^{-5/4}$ places $a(n)$ strictly between $p(n) \asymp n^{-1} e^{\pi\sqrt{2n/3}}$ and the number of unit-free partitions $p(n) - p(n - 1) \sim (\pi / \sqrt{6n})\, p(n) \asymp n^{-3/2} e^{\pi\sqrt{2n/3}}$:
+\[
+\frac{a(n)}{p(n)} \sim \frac{\sqrt{\pi}\, e^{3(1 - \gamma)/2}}{(6n)^{1/4}} \to 0,
+\qquad
+\frac{a(n)}{p(n) - p(n - 1)} \sim \frac{(6n)^{1/4}}{\sqrt{\pi}}\, e^{3(1 - \gamma)/2} \to \infty.
+\]
+Second, the transcendental factor $e^{3(1 - \gamma)/2} = 1.885468823385958\dots$ cannot be obtained by substituting the mean of $R(\mu)$ under Fristedt's Boltzmann conditioning model \cite{Fri93}. Indeed, after removing the part $1$ from $\lambda \vdash 2n$, a partition with $R(\lambda) = n$ and unshared unit multiplicity $g(1) = n - R(\mu) \notin \mathcal{M}(\mu)$ corresponds bijectively to a \emph{unit-free} partition $\mu$ (all parts $\ge 2$) of \emph{reduced weight}
+\begin{equation}\label{eq:1.5}
+W(\mu) = |\mu| - R(\mu) = n.
+\end{equation}
+Under the standard Boltzmann product measure $\mathbb{P}_q$ on unit-free partitions at the Hardy--Ramanujan saddle $q = e^{-\varepsilon_n}$ with $\varepsilon_n = \pi / \sqrt{6n}$, in which the multiplicities $(g(k))_{k \ge 2}$ are independent geometric variables $\mathbb{P}_q(g(k) = m) = (1 - q^k) q^{km}$, the marginal probability that a multiplicity $m \ge 1$ occurs satisfies $\mathbb{P}_q(m \in \mathcal{M}(\mu)) \approx 1 - e^{-1/(\varepsilon_n m^2)}$ for $m = \Theta(n^{1/4})$ (matching the Corteel--Pittel--Savage--Wilf multiplicity threshold \cite{CPSW99}; see also Erd\H{o}s--Lehner \cite{EL41}, Goh--Schmutz \cite{GS95}, Fill--Janson--Ward \cite{FJW12}, and Ralaivaosaona \cite{Ral12}). Integrating $\varepsilon_n m (1 - e^{-1/(\varepsilon_n m^2)})$ up to the macroscopic scale $m = \Theta(n^{1/2})$ gives
+\[
+\varepsilon_n\, \mathbb{E}_{\mathbb{P}_q}[R(\mu)] = \frac{1}{2}\log\frac{1}{\varepsilon_n} + \frac{1 - \gamma}{2} + o(1),
+\]
+strictly smaller than the true cumulant generating function
+\[
+\log \mathbb{E}_{\mathbb{P}_q}\bigl[e^{\varepsilon_n R(\mu)}\bigr] = \frac{1}{2}\log\frac{1}{\varepsilon_n} + \frac{3(1 - \gamma)}{2} + o(1)
+\]
+by the exact additive gap $1 - \gamma > 0$. By Jensen's inequality, the naive first-moment approximation $\exp(\varepsilon_n \mathbb{E}_{\mathbb{P}_q}[R(\mu)])$ underestimates $a(n)$ by a full constant factor $e^{1 - \gamma} = 1.52620511159586388\dots$.
+
+The source of the missing factor $e^{1 - \gamma}$ is a two-scale coexistence in the tilted ensemble $q^{W(\mu)} = q^{|\mu|} e^{\varepsilon_n R(\mu)}$:
+\begin{enumerate}
+\item \emph{Mesoscopic multiplicities} $1 \le m \le M_n$, with cutoff $M_n = \lfloor \varepsilon_n^{-3/4} \rfloor \asymp n^{3/8}$, arise predominantly on parts $k = \Theta(\varepsilon_n^{-1} m^{-1})$ and obey a law of large numbers around the Corteel--Pittel--Savage--Wilf scale $m = \Theta(\varepsilon_n^{-1/2}) \asymp n^{1/4}$. Each individual term has $\varepsilon_n m \le \varepsilon_n^{1/4} \to 0$, so its exponential moment linearizes and contributes $\log(M_n \sqrt{\varepsilon_n}) + (1 - \gamma)/2 + o(1)$.
+\item \emph{Macroscopic multiplicities} $m > M_n$, living at scale $m = \Theta(\varepsilon_n^{-1}) \asymp n^{1/2}$ on fixed bounded part sizes $k = j + 1 \ge 2$ ($j \ge 1$), do \emph{not} concentrate: each fixed small part $k = j + 1$ satisfies $g(j + 1) = \Theta(\varepsilon_n^{-1})$ with probability $1 - O(j \varepsilon_n M_n)$, shifting its effective energy in $q^{W(\mu)}$ from $(j + 1)\varepsilon_n g(j + 1)$ to $j \varepsilon_n g(j + 1)$ whenever $g(j + 1)$ does not collide with another part's multiplicity. Because distinct small parts have collision probability $O((\varepsilon_n^2 M_n^3)^{-1}) = O(\varepsilon_n^{1/4}) \to 0$ above $M_n$, these macroscopic shifts factorize into the product
+\[
+\prod_{j = 1}^{n} \left(1 - q^{(j + 1)(M_n + 1)} + \frac{1 - q^{j + 1}}{1 - q^j}\, q^{j(M_n + 1)}\right) = \frac{e^{1 - \gamma}}{M_n \varepsilon_n}\bigl(1 + o(1)\bigr),
+\]
+combining the harmonic telescoping limit $\sum_{j \ge 1} (\log(1 + 1/j) - 1/j) = -\gamma$, the logarithmic singularity $\sum_{j \ge 1} e^{-j y_0}/j = -\log y_0 + O(y_0)$ at $y_0 = \varepsilon_n(M_n + 1)$, and the Riemann-sum shift $\sum_{j \ge 1} y_0 e^{-j y_0} / (1 + e^{-j y_0}/j) = 1 + o(1)$.
+\end{enumerate}
+Multiplying the two regimes cancels the cutoff $M_n$ identically and produces the exact dual Euler--Mascheroni constant $\varepsilon_n^{-1/2} e^{(1 - \gamma) + (1 - \gamma)/2} = \varepsilon_n^{-1/2} e^{3(1 - \gamma)/2}$.
+
+\subsection{Statement of main theorems}\label{subsec:main}
+
+Call a partition $\mu \vdash m$ \emph{unit-free} if $1$ is not a part of $\mu$, and define its \emph{reduced weight} by $W(\mu) = m - R(\mu)$ as in \eqref{eq:1.5}. Every unit-free partition satisfies $m \ge 2 R(\mu)$ and hence $m \le 2 W(\mu)$, so for every integer $w \ge 0$ the \emph{reduced-weight core count} and \emph{collision defect}
+\begin{align}
+\tilde{a}(w) &= \sum_{m = 0}^{2w} \bigl|\{\mu \vdash m : 1 \notin \mu,\; W(\mu) = w\}\bigr|, \label{eq:1.6} \\
+e(n) &= \sum_{m = 0}^{2n} \bigl|\{\mu \vdash m : 1 \notin \mu,\; W(\mu) = n,\; n - R(\mu) \in \mathcal{M}(\mu)\}\bigr| \label{eq:1.7}
+\end{align}
+are finite nonnegative integers. More generally, for any integers $c \ge 0$, $b \in \mathbb{Z}$, and $n \ge 0$, define the two-parameter linear multiplicity-sum partition function
+\begin{equation}\label{eq:1.8}
+a_{c, b}(n) = \begin{cases}
+\bigl|\{\lambda \vdash c n + b : R(\lambda) = n\}\bigr| & \text{if } c n + b \ge 0, \\
+0 & \text{if } c n + b < 0,
+\end{cases}
+\end{equation}
+so that $a(n) = a_{2, 0}(n)$. When $N = (c - 1)n + b \ge 0$ and $c n + b \ge 0$, define also the forward and reverse collision defects
+\begin{align*}
+e^{-}_{c, b}(n) &= \sum_{m = 0}^{2N} \bigl|\{\mu \vdash m : 1 \notin \mu,\; W(\mu) = N,\; (R(\mu) > n \text{ or } n - R(\mu) \in \mathcal{M}(\mu))\}\bigr|, \\
+e^{+}_{c, b}(n) &= \sum_{m = 0}^{c n + b - 1} \bigl|\{\mu \vdash m : 1 \notin \mu,\; R(\mu) = n,\; c n + b - m \in \mathcal{M}(\mu)\}\bigr|.
+\end{align*}
+
+\begin{theorem}[Exact reduced-weight decomposition and exponential collision bound]\label{thm:1.1}
+For every integer $n \ge 0$, one has $e(n) \le \tilde{a}(n)$, the exact combinatorial identity
+\[
+a(n) + e(n) = \tilde{a}(n),
+\]
+the all-$n$ reduced-core upper bound $\tilde{a}(n) \le (n + 1)\, e^{\pi\sqrt{2n/3}}$, and the explicit all-$n$ exponential collision defect bound
+\[
+e(n) \le 4(n + 1)^2\, e^{(2\pi/3)\sqrt{n}}.
+\]
+\end{theorem}
+
+Note that $2/3 = \sqrt{4/9} < \sqrt{2/3}$, so $e(n) / \tilde{a}(n)$ decays exponentially in $\sqrt{n}$ with exponent gap $-\pi(\sqrt{2/3} - 2/3)\sqrt{n} \approx -0.4707\,\sqrt{n}$.
+
+\begin{theorem}[Subcritical vanishing and sharp critical stabilization for $c \le 1$]\label{thm:1.2}
+Let $b \in \mathbb{Z}$ and $n \ge 0$.
+\begin{enumerate}
+\item For $c = 0$, one has $a_{0, b}(n) = 0$ whenever $n > b$.
+\item For $c = 1$ and $b < 0$, one has $a_{1, b}(n) = 0$ for every $n \ge 0$.
+\item For $c = 1$ and every integer $b \ge 0$, one has $a_{1, b}(n) = \tilde{a}(b)$ for all $n > 2b$. Moreover, $a_{1, 0}(n) = 1$ for every $n \ge 0$, whereas for every $b \ge 1$ the threshold $n > 2b$ is sharp with exact sub-stabilization identity $a_{1, b}(2b) + 1 = \tilde{a}(b)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Elementary Hardy--Ramanujan partition asymptotic]\label{thm:1.3}
+For every integer $n \ge 0$, one has $p(n) \le e^{\pi\sqrt{2n/3}}$, and as $n \to \infty$,
+\[
+\lim_{n \to \infty} \frac{p(n)}{e^{\pi\sqrt{2n/3}} / (4 n \sqrt{3})} = 1.
+\]
+\end{theorem}
+
+To state the dual Euler--Mascheroni saddle theorem explicitly, for each integer $n \ge 1$ set $\varepsilon_n = \pi / \sqrt{6n}$, $q_n = e^{-\varepsilon_n}$, and $M_n = \lfloor \varepsilon_n^{-3/4} \rfloor$. For $2 \le k \le n + 1$, define the decoupled single-part partition function
+\begin{equation}\label{eq:1.9}
+Z_{n, k} = \frac{1 - q_n^{k(M_n + 1)}}{1 - q_n^k} + \frac{q_n^{(k - 1)(M_n + 1)}}{1 - q_n^{k - 1}},
+\end{equation}
+the macroscopic upper-tail log-ratio
+\begin{equation}\label{eq:1.10}
+\mathcal{U}(n) = \sum_{k = 2}^{n + 1} \log\bigl(Z_{n, k}(1 - q_n^k)\bigr),
+\end{equation}
+and the scaled mesoscopic lower-tail mean
+\begin{equation}\label{eq:1.11}
+\mathcal{L}(n) = \varepsilon_n \sum_{m = 1}^{M_n} m \left(1 - \prod_{k = 2}^{n + 1} \bigl(1 - Z_{n, k}^{-1} q_n^{km}\bigr)\right).
+\end{equation}
+
+\begin{theorem}[Dual Euler--Mascheroni saddle decomposition and cutoff cancellation]\label{thm:1.4}
+With $\varepsilon_n = \pi / \sqrt{6n}$ and $M_n = \lfloor \varepsilon_n^{-3/4} \rfloor$ as above:
+\begin{enumerate}
+\item $\lim_{n \to \infty} \bigl(\mathcal{U}(n) + \log(\varepsilon_n M_n)\bigr) = 1 - \gamma$;
+\item $\lim_{n \to \infty} \bigl(\mathcal{L}(n) - \log(\sqrt{\varepsilon_n}\, M_n)\bigr) = (1 - \gamma)/2$;
+\item $\lim_{n \to \infty} \bigl(\mathcal{U}(n) + \mathcal{L}(n) + \frac{1}{2}\log\varepsilon_n\bigr) = 3(1 - \gamma)/2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Asymptotic formula for reduced-weight unit-free partitions]\label{thm:1.5}
+Define
+\begin{equation}\label{eq:1.12}
+C = \frac{\sqrt{\pi}\, e^{3(1 - \gamma)/2}}{4 \cdot 2^{1/4} \cdot 3^{3/4}},
+\qquad
+\Psi(n) = C\, \frac{e^{\pi\sqrt{2n/3}}}{n^{5/4}}.
+\end{equation}
+Then as $n \to \infty$,
+\[
+\lim_{n \to \infty} \frac{\tilde{a}(n)}{\Psi(n)} = 1.
+\]
+In particular, the stabilized critical values $a_{\infty}(b) = \lim_{n \to \infty} a_{1, b}(n) = \tilde{a}(b)$ of Theorem~\ref{thm:1.2}\textup{(3)} satisfy $a_{\infty}(b) \sim \Psi(b)$ as $b \to \infty$.
+\end{theorem}
+
+\begin{theorem}[Resolution of OEIS Conjecture A403226]\label{thm:1.6}
+As $n \to \infty$, the number $a(n)$ of integer partitions of $2n$ whose sum of distinct multiplicities equals $n$ satisfies
+\[
+\lim_{n \to \infty} \frac{a(n)}{\Psi(n)} = 1,
+\]
+proving the conjecture \eqref{eq:1.3} of Vladeta Jovovic \cite{Jov26}.
+\end{theorem}
+
+\begin{theorem}[Supercritical shift-invariant asymptotic and relative density for all $c \ge 2$]\label{thm:1.7}
+Let $c \ge 2$ and $b \in \mathbb{Z}$ be fixed integers.
+\begin{enumerate}
+\item For every integer $n \ge 0$ satisfying $(c - 1)n + b \ge 0$ and $c n + b \ge 0$, one has the exact decomposition
+\[
+a_{c, b}(n) + e^{-}_{c, b}(n) = \tilde{a}\bigl((c - 1)n + b\bigr) + e^{+}_{c, b}(n).
+\]
+\item As $n \to \infty$, $a_{c, b}(n)$ obeys the $b$-independent asymptotic law
+\[
+\lim_{n \to \infty} \frac{a_{c, b}(n)}{\bigl(C / (c - 1)^{5/4}\bigr)\, e^{\pi\sqrt{2(c - 1)n/3}} / n^{5/4}} = 1.
+\]
+\item Relative to the ambient partition function $p((c - 1)n)$, one has
+\[
+\lim_{n \to \infty} \frac{a_{c, b}(n)}{p((c - 1)n)} \bigl(6(c - 1)n\bigr)^{1/4} = \sqrt{\pi}\, e^{3(1 - \gamma)/2};
+\]
+in particular, for $c = 2$ and $b = 0$, $(6n)^{1/4}\, a(n) / p(n) \to \sqrt{\pi}\, e^{3(1 - \gamma)/2}$, so $a(n) / p(n) \to 0$.
+\end{enumerate}
+\end{theorem}
+
+Together, Theorems~\ref{thm:1.2} and~\ref{thm:1.7} establish a complete phase diagram for $a_{c, b}(n)$ across all $(c, b) \in \mathbb{N} \times \mathbb{Z}$: eventual vanishing when $c = 0$ or $(c = 1, b < 0)$; exact eventual constancy $a_{1, b}(n) = \tilde{a}(b)$ depending solely on $b$ when $c = 1$ and $b \ge 0$; and stretched-exponential growth of order $n^{-5/4} e^{\pi\sqrt{2(c - 1)n/3}}$ whose leading term depends solely on $c$ and is invariant under all additive shifts $b \in \mathbb{Z}$ when $c \ge 2$. Table~\ref{tab:1} lists exact initial values of $p(n)$, $\tilde{a}(n)$, $e(n)$, and $a(n)$ for $0 \le n \le 16$, and Table~\ref{tab:2} compares $a(n)$ from \cite{Jov26} with $\Psi(n)$ up to $n = 500$.
+
+\begin{remark}[Further open directions]\label{rem:1.8}
+Table~\ref{tab:2} indicates a second-order relative correction of the form $a(n) / \Psi(n) = 1 - \kappa\, n^{-1/4} + o(n^{-1/4})$ arising from the next-order saddle and multiplicity-collision terms; deriving a full asymptotic expansion of $a(n)$ and $\tilde{a}(n)$ in powers of $n^{-1/4}$, as well as determining the bivariate local limit law of $|\{\lambda \vdash N : R(\lambda) = k\}|$ across non-integer linear slopes $N / k \to \alpha \in (1, \infty)$ and sublinear scales $k = o(N)$, remains an interesting direction for further work.
+\end{remark}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact values of the partition function $p(n)$, the reduced-weight core count $\tilde{a}(n) = \lim_{m \to \infty} a_{1, n}(m)$, the collision defect $e(n)$, and $a(n) = \tilde{a}(n) - e(n)$ (OEIS A403226) for $0 \le n \le 16$.}\label{tab:1}
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}lrrrrrrrrrrrrrrrrr@{}}
+\toprule
+$n$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ & $10$ & $11$ & $12$ & $13$ & $14$ & $15$ & $16$ \\
+\midrule
+$p(n)$ & $1$ & $1$ & $2$ & $3$ & $5$ & $7$ & $11$ & $15$ & $22$ & $30$ & $42$ & $56$ & $77$ & $101$ & $135$ & $176$ & $231$ \\
+$\tilde{a}(n)$ & $1$ & $1$ & $2$ & $2$ & $5$ & $6$ & $9$ & $12$ & $19$ & $22$ & $34$ & $44$ & $59$ & $79$ & $103$ & $124$ & $178$ \\
+$e(n)$ & $0$ & $0$ & $1$ & $0$ & $2$ & $3$ & $2$ & $4$ & $4$ & $4$ & $6$ & $8$ & $5$ & $10$ & $9$ & $11$ & $9$ \\
+$a(n)$ & $1$ & $1$ & $1$ & $2$ & $3$ & $3$ & $7$ & $8$ & $15$ & $18$ & $28$ & $36$ & $54$ & $69$ & $94$ & $113$ & $169$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of exact values $a(n)$ from OEIS A403226 with the rounded leading asymptotic $\Psi(n) = C\, e^{\pi\sqrt{2n/3}} / n^{5/4}$ across $10 \le n \le 500$, together with the rounded ratios $a(n)/\Psi(n)$ and scaled remainders $(1 - a(n)/\Psi(n))\, n^{1/4}$.}\label{tab:2}
+\small
+\begin{tabular}{@{}rllcc@{}}
+\toprule
+$n$ & $a(n)$ (exact, OEIS A403226) & $\Psi(n)$ & $a(n)/\Psi(n)$ & $(1 - a(n)/\Psi(n))\, n^{1/4}$ \\
+\midrule
+$10$ & $28$ & $\approx 5.776177 \times 10^{1}$ & $\approx 0.484750$ & $\approx 0.9163$ \\
+$25$ & $1325$ & $\approx 2.048585 \times 10^{3}$ & $\approx 0.646788$ & $\approx 0.7898$ \\
+$50$ & $126416$ & $\approx 1.747245 \times 10^{5}$ & $\approx 0.723516$ & $\approx 0.7352$ \\
+$100$ & $104233339$ & $\approx 1.345619 \times 10^{8}$ & $\approx 0.774613$ & $\approx 0.7127$ \\
+$150$ & $20688081298$ & $\approx 2.585147 \times 10^{10}$ & $\approx 0.800267$ & $\approx 0.6990$ \\
+$200$ & $1901602840653$ & $\approx 2.328142 \times 10^{12}$ & $\approx 0.816790$ & $\approx 0.6890$ \\
+$300$ & $4081399899476197$ & $\approx 4.871130 \times 10^{15}$ & $\approx 0.837875$ & $\approx 0.6747$ \\
+$400$ & $2796063928360474411$ & $\approx 3.284229 \times 10^{18}$ & $\approx 0.851361$ & $\approx 0.6647$ \\
+$500$ & $912287776583696558310$ & $\approx 1.059531 \times 10^{21}$ & $\approx 0.861030$ & $\approx 0.6571$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Organization of the paper}\label{subsec:org}
+
+Section~\ref{sec:comb} establishes the unit-part extraction bijection, the linear-regime decomposition, the exact critical stabilization and sharp threshold at $n = 2b$ (Theorem~\ref{thm:1.2}), and the explicit all-$n$ exponential bounds on $p(n)$, $\tilde{a}(n)$, $e(n)$, $e^{-}_{c, b}(n)$, and $e^{+}_{c, b}(n)$ (Theorem~\ref{thm:1.1} and Theorem~\ref{thm:1.7}\textup{(1)}). Section~\ref{sec:hr} gives a self-contained elementary derivation of the log-asymptotic and moment asymptotics of the partition generating function by concave trapezoidal integration, Stirling's formula, and $\zeta(2) = \pi^2/6$, and combines them with lattice Fourier inversion to prove Theorem~\ref{thm:1.3}. Section~\ref{sec:em} introduces the decoupled multiplicity-cutoff product law $\mathbb{Q}_{n}$ and proves the dual Euler--Mascheroni limit theorem (Theorem~\ref{thm:1.4}), together with the upper-tail collision estimate and the negative-association variance and exponential-moment inequalities for the mesoscopic multiplicity sum. Section~\ref{sec:smooth} proves the conditional Bernoulli smoothing inequalities and the local central limit theorem for the decoupled weight, deducing Theorems~\ref{thm:1.5}, \ref{thm:1.6}, and~\ref{thm:1.7}. Section~\ref{sec:index} records the declaration-to-source index for the accompanying formalization.
+
+\section{Reduced-Weight Bijection, Critical Stabilization, and Collision Bounds}\label{sec:comb}
+
+\subsection{Fiber formula for reduced weight and unit-part extraction}\label{subsec:fiber}
+
+For a unit-free partition $\mu$ with multiplicity function $g : \{2, 3, \dots\} \to \mathbb{N}$, denote by $K_r(\mu) = \{k \ge 2 : g(k) = r\}$ the fiber of each positive multiplicity $r \in \mathcal{M}(\mu)$ and by $b_r(\mu) = \sum_{k \in K_r(\mu)} k$ its part sum.
+
+\begin{lemma}[Structural inequalities for unit-free partitions]\label{lem:2.1}
+Let $\mu \vdash m$ be a unit-free partition with multiplicity function $g$.
+\begin{enumerate}
+\item For every $r \in \mathcal{M}(\mu)$, $K_r(\mu)$ is nonempty and $b_r(\mu) \ge 2$, with $b_r(\mu) = 2$ if and only if $K_r(\mu) = \{2\}$.
+\item One has $m = \sum_{r \in \mathcal{M}(\mu)} r\, b_r(\mu)$ and $W(\mu) = m - R(\mu) = \sum_{r \in \mathcal{M}(\mu)} r\,(b_r(\mu) - 1)$. In particular, $R(\mu) \le W(\mu)$ and $m \le 2 W(\mu)$, with equality $R(\mu) = W(\mu)$ if and only if $\mu = (2^{W(\mu)})$.
+\item One has the two pointwise lower bounds
+\begin{equation}\label{eq:2.1}
+W(\mu) \ge \sum_{k \ge 2} (k - 1)\, g(k),
+\qquad
+2 W(\mu) - R(\mu) \ge \sum_{k \ge 2} (2k - 3)\, g(k).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Statement (1) is immediate because every element of $K_r(\mu)$ is at least $2$. Partitioning $\{k \ge 2 : g(k) \ge 1\} = \bigsqcup_{r \in \mathcal{M}(\mu)} K_r(\mu)$ yields $m = \sum_{k \ge 2} k g(k) = \sum_{r \in \mathcal{M}(\mu)} r\, b_r(\mu)$ and hence $W(\mu) = \sum_{r \in \mathcal{M}(\mu)} r\,(b_r(\mu) - 1)$. Since $b_r(\mu) - 1 \ge 1$ for every $r \in \mathcal{M}(\mu)$, one obtains $W(\mu) \ge \sum_{r \in \mathcal{M}(\mu)} r = R(\mu)$ and $m = W(\mu) + R(\mu) \le 2 W(\mu)$. Equality $W(\mu) = R(\mu)$ holds if and only if $r\,(b_r(\mu) - 2) = 0$ for all $r \in \mathcal{M}(\mu)$, which by (1) holds if and only if $K_r(\mu) = \{2\}$ for all $r \in \mathcal{M}(\mu)$; since $g(2)$ takes a single value, either $\mathcal{M}(\mu) = \emptyset$ and $\mu$ is the empty partition $(2^0)$, or $\mathcal{M}(\mu) = \{g(2)\}$ and $\mu = (2^{g(2)})$ with $W(\mu) = g(2)$. For (3), each nonempty fiber $K_r(\mu)$ of cardinality $t = |K_r(\mu)| \ge 1$ satisfies $b_r(\mu) - 1 = \sum_{k \in K_r(\mu)} (k - 1) + (t - 1) \ge \sum_{k \in K_r(\mu)} (k - 1)$ and $2 b_r(\mu) - 3 = \sum_{k \in K_r(\mu)} (2k - 3) + 3(t - 1) \ge \sum_{k \in K_r(\mu)} (2k - 3)$, where $2 W(\mu) - R(\mu) = 2m - 3 R(\mu) = \sum_{r \in \mathcal{M}(\mu)} r\,(2 b_r(\mu) - 3)$; multiplying by $r$ and summing over $r \in \mathcal{M}(\mu)$ gives \eqref{eq:2.1}.
+\end{proof}
+
+\begin{lemma}[General unit-part extraction identity]\label{lem:2.2}
+Let $M, n \ge 0$ be integers with $M \ge n$, and put $N = M - n \ge 0$. Set
+\begin{align*}
+\mathcal{A}(M, n) &= \{\lambda \vdash M : R(\lambda) = n\},
+\qquad
+\mathcal{C}(N) = \bigsqcup_{m = 0}^{2N} \{\mu \vdash m : 1 \notin \mu,\; W(\mu) = N\}, \\
+\mathcal{E}^{-}(M, n) &= \{\mu \in \mathcal{C}(N) : R(\mu) > n \text{ or } n - R(\mu) \in \mathcal{M}(\mu)\}, \\
+\mathcal{E}^{+}(M, n) &= \bigsqcup_{m = 0}^{M - 1} \{\mu \vdash m : 1 \notin \mu,\; R(\mu) = n,\; M - m \in \mathcal{M}(\mu)\}.
+\end{align*}
+Then $|\mathcal{A}(M, n)| + |\mathcal{E}^{-}(M, n)| = |\mathcal{C}(N)| + |\mathcal{E}^{+}(M, n)|$. Moreover, if $M \le 2n$, then $\mathcal{E}^{+}(M, n) = \emptyset$ and every $\mu \in \mathcal{C}(N)$ satisfies $R(\mu) \le N \le n$, so $|\mathcal{A}(M, n)| + |\mathcal{E}^{-}(M, n)| = \tilde{a}(N)$ with $\mathcal{E}^{-}(M, n) = \{\mu \in \mathcal{C}(N) : n - R(\mu) \in \mathcal{M}(\mu)\}$.
+\end{lemma}
+
+\begin{proof}
+Every partition $\lambda \vdash M$ decomposes uniquely as $\lambda = (1^{r_1}) \sqcup \mu$, where $r_1 = g_{\lambda}(1) \ge 0$ is the multiplicity of $1$ and $\mu \vdash m = M - r_1$ is unit-free. Here $\mathcal{M}(\lambda) = \mathcal{M}(\mu)$ if either $r_1 = 0$ or $r_1 \in \mathcal{M}(\mu)$, whereas $\mathcal{M}(\lambda) = \mathcal{M}(\mu) \sqcup \{r_1\}$ and $R(\lambda) = R(\mu) + r_1$ if $r_1 \ge 1$ and $r_1 \notin \mathcal{M}(\mu)$. Accordingly, $\mathcal{A}(M, n)$ splits into two disjoint subsets:
+\begin{itemize}
+\item $\mathcal{A}_0 = \{\lambda \in \mathcal{A}(M, n) : r_1 \notin \mathcal{M}(\mu)\}$ (including $r_1 = 0$, since $0 \notin \mathcal{M}(\mu)$): in both cases $r_1 = 0$ and $r_1 \ge 1$ with $r_1 \notin \mathcal{M}(\mu)$, the equations $m + r_1 = M$ and $R(\mu) + r_1 = n$ hold if and only if $R(\mu) \le n$, $r_1 = n - R(\mu)$, and $m - R(\mu) = M - n = N$. Since $m \le 2N$ automatically by Lemma~\ref{lem:2.1}\textup{(2)}, the map $\lambda \mapsto \mu$ is a bijection from $\mathcal{A}_0$ onto $\mathcal{C}(N) \setminus \mathcal{E}^{-}(M, n)$, with inverse $\mu \mapsto (1^{n - R(\mu)}) \sqcup \mu$.
+\item $\mathcal{A}_1 = \{\lambda \in \mathcal{A}(M, n) : r_1 \in \mathcal{M}(\mu)\}$: since every element of $\mathcal{M}(\mu)$ is positive, $r_1 = M - m \ge 1$, so $m \le M - 1$, $R(\mu) = R(\lambda) = n$, and $M - m \in \mathcal{M}(\mu)$. Thus $\lambda \mapsto \mu$ is a bijection from $\mathcal{A}_1$ onto $\mathcal{E}^{+}(M, n)$, with inverse $\mu \mapsto (1^{M - m}) \sqcup \mu$.
+\end{itemize}
+Because $\mathcal{E}^{-}(M, n) \subseteq \mathcal{C}(N)$ and $|\mathcal{C}(N)| = \tilde{a}(N)$, adding $|\mathcal{E}^{-}(M, n)|$ yields $|\mathcal{A}(M, n)| + |\mathcal{E}^{-}(M, n)| = |\mathcal{C}(N)| + |\mathcal{E}^{+}(M, n)|$. When $M \le 2n$, any $\mu \in \mathcal{E}^{+}(M, n)$ would satisfy $2n = 2 R(\mu) \le m \le M - 1 \le 2n - 1$ by Lemma~\ref{lem:2.1}\textup{(2)}, a contradiction, so $\mathcal{E}^{+}(M, n) = \emptyset$; also $N = M - n \le n$ implies $R(\mu) \le W(\mu) = N \le n$ for every $\mu \in \mathcal{C}(N)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.2}]
+Recall that $0 \le R(\lambda) \le |\lambda|$ for every partition $\lambda$.
+\begin{enumerate}
+\item When $c = 0$ and $n > b$, either $b < 0$ (giving $a_{0, b}(n) = 0$ by definition) or $0 \le b < n$ (where every $\lambda \vdash b$ has $R(\lambda) \le b < n$, so $a_{0, b}(n) = 0$).
+\item When $c = 1$ and $b < 0$, either $n + b < 0$ (giving $0$) or $0 \le n + b < n$ (where every $\lambda \vdash n + b$ has $R(\lambda) \le n + b < n$, giving $0$).
+\item When $c = 1$ and $b \ge 0$, apply Lemma~\ref{lem:2.2} with $M = n + b \ge n$ and $N = b$. If $n > 2b$, then $M = n + b < 2n$, so $\mathcal{E}^{+}(n + b, n) = \emptyset$, and for every $\mu \in \mathcal{C}(b)$ one has $R(\mu) \le b$ by Lemma~\ref{lem:2.1}\textup{(2)}, whence $n - R(\mu) \ge n - b > b \ge R(\mu) \ge \max(\{0\} \cup \mathcal{M}(\mu))$ and $n - R(\mu) \notin \mathcal{M}(\mu)$. Therefore $\mathcal{E}^{-}(n + b, n) = \emptyset$ and $a_{1, b}(n) = \tilde{a}(b)$. For $b = 0$, this covers all $n \ge 1$, while $a_{1, 0}(0) = 1 = \tilde{a}(0)$. For $b \ge 1$ and $n = 2b$, one has $M = 3b < 4b = 2n$, so $\mathcal{E}^{+}(3b, 2b) = \emptyset$ and $a_{1, b}(2b) + |\mathcal{E}^{-}(3b, 2b)| = \tilde{a}(b)$. A partition $\mu \in \mathcal{C}(b)$ lies in $\mathcal{E}^{-}(3b, 2b)$ if and only if $2b - R(\mu) \in \mathcal{M}(\mu)$; the latter implies $R(\mu) \ge 2b - R(\mu)$, hence $R(\mu) \ge b = W(\mu)$, so $R(\mu) = b$ and $\mu = (2^b)$ by Lemma~\ref{lem:2.1}\textup{(2)}. Conversely, $\mu = (2^b) \in \mathcal{C}(b)$ has $\mathcal{M}(\mu) = \{b\}$ (as $b \ge 1$) and $2b - R(\mu) = b \in \mathcal{M}(\mu)$. Thus $\mathcal{E}^{-}(3b, 2b) = \{(2^b)\}$ has cardinality $1$, giving $a_{1, b}(2b) + 1 = \tilde{a}(b)$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Explicit exponential bounds on partitions, cores, and collision defects}\label{subsec:expbounds}
+
+\begin{lemma}[All-$n$ saddle bounds for general and odd-part partitions]\label{lem:2.3}
+Let $p_{\mathrm{odd}}(s)$ denote the number of partitions of $s \ge 0$ into odd positive parts.
+\begin{enumerate}
+\item For every integer $n \ge 0$, $p(n) \le e^{\pi\sqrt{2n/3}}$ and $\tilde{a}(n) \le (n + 1)\, e^{\pi\sqrt{2n/3}}$.
+\item For every integer $S \ge 0$, $\sum_{s = 0}^{S} p_{\mathrm{odd}}(s) \le e^{\pi\sqrt{S/3}}$, and consequently
+\[
+\bigl|\{\mu \text{ unit-free} : 2 W(\mu) - R(\mu) \le S\}\bigr| \le e^{\pi\sqrt{S/3}}.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Both inequalities are trivial at $n = 0$ and $S = 0$, where each side equals $1$. For any real $\beta > 0$ and integer $n \ge 1$, expanding the finite product $\prod_{k = 1}^{n} (1 - e^{-k\beta})^{-1} = \prod_{k = 1}^{n} \sum_{g_k = 0}^{\infty} e^{-k g_k \beta}$ gives $e^{-n\beta} p(n) \le \prod_{k = 1}^{n} (1 - e^{-k\beta})^{-1}$. Using $-\log(1 - u) = \sum_{r = 1}^{\infty} u^r / r$ for $u \in (0, 1)$, Tonelli's exchange for nonnegative series, the inequality $e^x - 1 \ge x$ for $x > 0$, and Euler's identity $\sum_{r = 1}^{\infty} r^{-2} = \pi^2/6$, one obtains
+\[
+\sum_{k = 1}^{n} \log\frac{1}{1 - e^{-k\beta}} \le \sum_{r = 1}^{\infty} \frac{1}{r} \sum_{k = 1}^{\infty} e^{-r\beta k} = \sum_{r = 1}^{\infty} \frac{1}{r(e^{r\beta} - 1)} \le \sum_{r = 1}^{\infty} \frac{1}{\beta r^2} = \frac{\pi^2}{6\beta}.
+\]
+Setting $\beta = \pi / \sqrt{6n}$ gives $\log p(n) \le n\beta + \pi^2/(6\beta) = \pi\sqrt{2n/3}$. For $\tilde{a}(n)$, sending a unit-free partition $\mu = (2^{g(2)}, 3^{g(3)}, \dots) \in \mathcal{C}(n)$ to the partition $(1^{g(2)}, 2^{g(3)}, \dots)$ of weight $s = \sum_{k \ge 2} (k - 1) g(k) \le W(\mu) = n$ (by \eqref{eq:2.1}) is injective, so $\tilde{a}(n) \le \sum_{s = 0}^{n} p(s) \le (n + 1) e^{\pi\sqrt{2n/3}}$.
+
+For (2) with $S \ge 1$ and any $\beta > 0$, weighting each odd-part partition of $s \le S$ by $e^{-\beta s} \ge e^{-\beta S}$ gives $e^{-\beta S} \sum_{s = 0}^{S} p_{\mathrm{odd}}(s) \le \prod_{j = 0}^{S} (1 - e^{-(2j + 1)\beta})^{-1}$. For every $x > 0$, the derivative of $e^x - e^{-x} - 2x$ is $e^x + e^{-x} - 2 = (e^{x/2} - e^{-x/2})^2 \ge 0$, so $e^x - e^{-x} \ge 2x$. Hence
+\[
+\sum_{j = 0}^{S} \log\frac{1}{1 - e^{-(2j + 1)\beta}} \le \sum_{r = 1}^{\infty} \frac{1}{r} \sum_{j = 0}^{\infty} e^{-r\beta(2j + 1)} = \sum_{r = 1}^{\infty} \frac{1}{r(e^{r\beta} - e^{-r\beta})} \le \sum_{r = 1}^{\infty} \frac{1}{2\beta r^2} = \frac{\pi^2}{12\beta}.
+\]
+Choosing $\beta = \pi / \sqrt{12 S}$ gives $\sum_{s = 0}^{S} p_{\mathrm{odd}}(s) \le \exp(\beta S + \pi^2/(12\beta)) = e^{\pi\sqrt{S/3}}$. Finally, sending a unit-free partition $\mu = (2^{g(2)}, 3^{g(3)}, \dots)$ with $2 W(\mu) - R(\mu) \le S$ to the odd-part partition $(1^{g(2)}, 3^{g(3)}, 5^{g(4)}, \dots)$ of weight $s = \sum_{k \ge 2} (2k - 3) g(k) \le 2 W(\mu) - R(\mu) \le S$ (by \eqref{eq:2.1}) is injective because $k \mapsto 2k - 3$ is a bijection from $\{2, 3, \dots\}$ onto the positive odd integers.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.1} and Theorem~\ref{thm:1.7}\textup{(1)}]
+Setting $M = 2n$ ($N = n$) in Lemma~\ref{lem:2.2} gives $a(n) + e(n) = \tilde{a}(n)$ and $e(n) \le \tilde{a}(n)$ for all $n \ge 0$, and setting $M = c n + b$ ($N = (c - 1)n + b$) for $c \ge 2$ gives $a_{c, b}(n) + e^{-}_{c, b}(n) = \tilde{a}((c - 1)n + b) + e^{+}_{c, b}(n)$ since $M - N = n \ge 0$. The bound $\tilde{a}(n) \le (n + 1) e^{\pi\sqrt{2n/3}}$ is Lemma~\ref{lem:2.3}\textup{(1)}. For $e(n)$, $e(0) = 0 \le 4$; let $n \ge 1$ and partition $\mathcal{E}^{-}(2n, n) = \mathcal{E}_{\mathrm{hi}} \sqcup \mathcal{E}_{\mathrm{lo}}$ according to whether $r_0 = n - R(\mu) \in \mathcal{M}(\mu)$ satisfies $3 r_0 \ge n$ or $3 r_0 < n$:
+\begin{itemize}
+\item If $\mu \in \mathcal{E}_{\mathrm{hi}}$, then $r_0 \ge 1$, $3 r_0 \ge n$, and $r_0\,(b_{r_0}(\mu) - 1) \le W(\mu) = n \le 3 r_0$ by Lemma~\ref{lem:2.1}\textup{(2)}, so $2 \le b_{r_0}(\mu) \le 4$. Because the sum of two distinct integers $\ge 2$ is at least $2 + 3 = 5 > 4$, the fiber $K_{r_0}(\mu)$ must be the singleton $\{s\}$ where $s = b_{r_0}(\mu) \in \{2, 3, 4\}$. Deleting all $r_0$ copies of the part $s$ yields a unit-free partition $\nu$ with $\mathcal{M}(\nu) = \mathcal{M}(\mu) \setminus \{r_0\}$ and $W(\nu) = n - r_0(s - 1) \le n - r_0 \le \lfloor 2n/3 \rfloor$. Moreover, the pair $(s, \nu)$ determines $\mu$ uniquely since $r_0 = (n - W(\nu))/(s - 1)$. By Lemma~\ref{lem:2.3}\textup{(1)},
+\[
+|\mathcal{E}_{\mathrm{hi}}| \le 3 \sum_{w = 0}^{\lfloor 2n/3 \rfloor} \tilde{a}(w) \le 3(n + 1)^2\, e^{\pi\sqrt{4n/9}} = 3(n + 1)^2\, e^{(2\pi/3)\sqrt{n}}.
+\]
+\item If $\mu \in \mathcal{E}_{\mathrm{lo}}$, then $3(n - R(\mu)) < n$, so $3 R(\mu) > 2n$ and $2 W(\mu) - R(\mu) = 2n - R(\mu) \le \lfloor 4n/3 \rfloor$. By Lemma~\ref{lem:2.3}\textup{(2)}, $|\mathcal{E}_{\mathrm{lo}}| \le e^{\pi\sqrt{4n/9}} = e^{(2\pi/3)\sqrt{n}}$.
+\end{itemize}
+Summing gives $e(n) \le \bigl(3(n + 1)^2 + 1\bigr) e^{(2\pi/3)\sqrt{n}} \le 4(n + 1)^2 e^{(2\pi/3)\sqrt{n}}$.
+\end{proof}
+
+\begin{lemma}[Supercritical collision bound for all $c \ge 2$ and $b \in \mathbb{Z}$]\label{lem:2.4}
+Let $c \ge 2$ and $b \in \mathbb{Z}$. For every integer $n \ge \max(1, 3|b| + 1)$, with $N = (c - 1)n + b \ge 1$, one has
+\[
+e^{-}_{c, b}(n) + e^{+}_{c, b}(n) \le \bigl(2^{3c}(N + 1)^2 + 2\bigr)\, \exp\left(\pi \sqrt{\frac{2}{3}\Bigl(\bigl(c - \frac{4}{3}\bigr)n + b\Bigr)}\right).
+\]
+\end{lemma}
+
+\begin{proof}
+Observe first that $(c - 4/3)n + b \ge (2/3)n - |b| > (1/3)n > 0$ and $N = (c - 1)n + b < c n$ since $n > 3|b| \ge b$. Split $\mathcal{E}^{-}(c n + b, n)$ into $\mathcal{E}^{-}_{\mathrm{hi}}$, where $R(\mu) \le n$ and $r_0 = n - R(\mu) \in \mathcal{M}(\mu)$ satisfies $3 r_0 \ge n$, and $\mathcal{E}^{-}_{\mathrm{lo}}$, where $3 R(\mu) > 2n$ (including both $R(\mu) > n$ and $3(n - R(\mu)) < n$):
+\begin{itemize}
+\item For $\mu \in \mathcal{E}^{-}_{\mathrm{hi}}$, Lemma~\ref{lem:2.1}\textup{(2)} gives $r_0\,(b_{r_0}(\mu) - 1) \le N < c n \le 3 c r_0$, so $b_{r_0}(\mu) \le 3c$ and $K_{r_0}(\mu)$ is a nonempty subset of $\{2, 3, \dots, 3c\}$ (at most $2^{3c - 1} \le 2^{3c}$ choices). Deleting the parts in $K_{r_0}(\mu)$ leaves a unit-free partition $\nu$ of reduced weight $W(\nu) = N - r_0\,(b_{r_0}(\mu) - 1) \le N - r_0 \le \lfloor (c - 4/3)n + b \rfloor$, and $(K_{r_0}(\mu), \nu)$ determines $\mu$ uniquely since $r_0 = (N - W(\nu))/(b_{r_0}(\mu) - 1)$. Lemma~\ref{lem:2.3}\textup{(1)} yields $|\mathcal{E}^{-}_{\mathrm{hi}}| \le 2^{3c}(N + 1)^2 \exp\bigl(\pi\sqrt{(2/3)((c - 4/3)n + b)}\bigr)$.
+\item For $\mu \in \mathcal{E}^{-}_{\mathrm{lo}}$, one has $W(\mu) = N$ and $R(\mu) > 2n/3$, so $2 W(\mu) - R(\mu) \le \lfloor 2((c - 4/3)n + b) \rfloor$; Lemma~\ref{lem:2.3}\textup{(2)} yields $|\mathcal{E}^{-}_{\mathrm{lo}}| \le \exp\bigl(\pi\sqrt{(2/3)((c - 4/3)n + b)}\bigr)$.
+\item For $\mu \in \mathcal{E}^{+}(c n + b, n)$, one has $R(\mu) = n > 2n/3$ and $W(\mu) = m - n < c n + b - n = N$, so $2 W(\mu) - R(\mu) < 2N - n < 2((c - 4/3)n + b)$; Lemma~\ref{lem:2.3}\textup{(2)} yields $|\mathcal{E}^{+}(c n + b, n)| \le \exp\bigl(\pi\sqrt{(2/3)((c - 4/3)n + b)}\bigr)$.
+\end{itemize}
+Adding the three estimates proves the lemma.
+\end{proof}
+
+\section{Elementary Partition Generating Function and Hardy--Ramanujan Asymptotic}\label{sec:hr}
+
+\subsection{Concave trapezoidal rule for $\log P(e^{-\varepsilon})$}\label{subsec:trap}
+
+To keep the entire argument independent of modular forms and the Dedekind $\eta$-transformation, define for $x \ge 0$
+\begin{equation}\label{eq:3.1}
+h(x) = \begin{cases}
+0 & \text{if } x = 0, \\
+-\log\bigl((1 - e^{-x})/x\bigr) & \text{if } x > 0.
+\end{cases}
+\end{equation}
+
+\begin{lemma}[Elementary log-asymptotic and cumulants of the partition product]\label{lem:3.1}
+Let $\varepsilon \to 0^{+}$, let $q = e^{-\varepsilon}$, and let $K = K(\varepsilon) \ge 1$ be any integer satisfying $\varepsilon K \to \infty$ and $\log(1/\varepsilon) = o(\varepsilon K)$ \textup{(}in particular, this holds when $K = n$ or $K = n + 1$ with $\varepsilon = \pi / \sqrt{6n}$, as well as for $K = \infty$\textup{)}. Then:
+\begin{enumerate}
+\item $\sum_{k = 1}^{K} \bigl(-\log(1 - q^k)\bigr) = \frac{\pi^2}{6\varepsilon} + \frac{1}{2}\log\frac{\varepsilon}{2\pi} + o(1)$;
+\item $\sum_{k = 1}^{K} \frac{k q^k}{1 - q^k} = \frac{\pi^2}{6\varepsilon^2} - \frac{1}{2\varepsilon} + O(1)$;
+\item $\sum_{k = 1}^{K} \frac{k^2 q^k}{(1 - q^k)^2} = \frac{\pi^2}{3\varepsilon^3} + O(\varepsilon^{-2})$;
+\item $\sum_{k = 1}^{K} \frac{k^3 q^k (1 + q^k)}{(1 - q^k)^3} = O(\varepsilon^{-4})$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(1)} Set $N = \lfloor \varepsilon^{-3/2} \rfloor$, so $X = N\varepsilon \asymp \varepsilon^{-1/2} \to \infty$ and $N\varepsilon^2 \asymp \varepsilon^{1/2} \to 0$. For $0 < \varepsilon \le 1/4$, the tail $k > N$ obeys $\sum_{k = N + 1}^{\infty} (-\log(1 - e^{-k\varepsilon})) \le 2 \sum_{k = N + 1}^{\infty} e^{-k\varepsilon} = 2 e^{-(N + 1)\varepsilon}/(1 - e^{-\varepsilon}) \le (4/\varepsilon) e^{-X} \to 0$, and the same estimate absorbs $\sum_{k = K + 1}^{\infty} (-\log(1 - e^{-k\varepsilon})) \le (4/\varepsilon) e^{-\varepsilon K} \to 0$ since $\varepsilon K - \log(1/\varepsilon) \to \infty$. On $1 \le k \le N$, decompose $-\log(1 - e^{-k\varepsilon}) = h(k\varepsilon) - \log(k\varepsilon)$ using \eqref{eq:3.1}.
+
+The function $h$ is continuous on $[0, \infty)$ and smooth on $(0, \infty)$ with $h'(x) = x^{-1} - (e^x - 1)^{-1} \to 1/2$ as $x \to 0^{+}$ and $h''(x) = e^x(e^x - 1)^{-2} - x^{-2} = \bigl(x^2 - (e^{x/2} - e^{-x/2})^2\bigr) / \bigl(x(e^{x/2} - e^{-x/2})\bigr)^2 \le 0$ since $e^u - e^{-u} \ge 2u$ for $u = x/2 > 0$. Thus $h'$ is nonincreasing on $[0, \infty)$ with $0 < h'(x) \le 1/2$. On each interval $[a, b] = [(k - 1)\varepsilon, k\varepsilon]$ with midpoint $m = (a + b)/2$, integration by parts gives
+\[
+\int_a^b h(x)\, dx - \varepsilon\, \frac{h(a) + h(b)}{2} = \int_a^b (m - x)\, h'(x)\, dx = \int_0^{\varepsilon/2} t \bigl(h'(m - t) - h'(m + t)\bigr)\, dt,
+\]
+which lies between $0$ and $(\varepsilon^2/8)(h'(a) - h'(b))$. Summing over $k = 1, \dots, N$, telescoping $h'$, using $h(0) = 0$, and dividing by $\varepsilon$ gives
+\[
+0 \le \frac{1}{\varepsilon} \int_0^X h(x)\, dx - \sum_{k = 1}^{N} h(k\varepsilon) + \frac{1}{2} h(X) \le \frac{\varepsilon}{8}\bigl(h'(0) - h'(X)\bigr) \le \frac{\varepsilon}{16}.
+\]
+Furthermore, $\int_0^X h(x)\, dx = \int_0^X (-\log(1 - e^{-x}))\, dx + \int_0^X \log x\, dx$. Since $\int_0^{\infty} (-\log(1 - e^{-x}))\, dx = \sum_{r = 1}^{\infty} r^{-1} \int_0^{\infty} e^{-rx}\, dx = \sum_{r = 1}^{\infty} r^{-2} = \pi^2/6$, $\int_X^{\infty} (-\log(1 - e^{-x}))\, dx \le 2 e^{-X}$, $\int_0^X \log x\, dx = X \log X - X$, and $h(X) = \log X - \log(1 - e^{-X}) = \log X + O(e^{-X})$, one obtains
+\[
+\sum_{k = 1}^{N} h(k\varepsilon) = \frac{\pi^2}{6\varepsilon} + N \log(N\varepsilon) - N + \frac{1}{2}\log(N\varepsilon) + O\bigl(\varepsilon + \varepsilon^{-1} e^{-X}\bigr).
+\]
+On the other hand, Stirling's formula $\log(N!) = (N + 1/2)\log N - N + \frac{1}{2}\log(2\pi) + o(1)$ yields
+\[
+-\sum_{k = 1}^{N} \log(k\varepsilon) = -N\log(N\varepsilon) + N - \frac{1}{2}\log(N\varepsilon) + \frac{1}{2}\log\frac{\varepsilon}{2\pi} + o(1).
+\]
+Adding the two sums cancels $N\log(N\varepsilon)$, $N$, and $\frac{1}{2}\log(N\varepsilon)$ identically and establishes (1).
+
+\emph{(2)--(4)} Let $f_1(x) = x/(e^x - 1)$ with $f_1(0) = 1$, $f_2(x) = x^2 e^x/(e^x - 1)^2$ with $f_2(0) = 1$, and $f_3(x) = x^3 e^x(e^x + 1)/(e^x - 1)^3$ with $f_3(0) = 2$. Here $f_1$ is strictly decreasing and smooth on $[0, \infty)$ with $f_1'(x) \in [-1/2, 0)$ and $|f_1''(x)| \le C_0 e^{-x/2}$ for an absolute constant $C_0 > 0$, so the trapezoidal error bound gives $\varepsilon \sum_{k = 1}^{\infty} f_1(k\varepsilon) = \int_0^{\infty} f_1(x)\, dx - \frac{1}{2}\varepsilon f_1(0) + O(\varepsilon^2)$. Since $\int_0^{\infty} x/(e^x - 1)\, dx = \sum_{r = 1}^{\infty} \int_0^{\infty} x e^{-rx}\, dx = \sum_{r = 1}^{\infty} r^{-2} = \pi^2/6$ and $f_1(0) = 1$, dividing by $\varepsilon^2$ and cutting off at $K$ with tail $O(\varepsilon^{-2} (\varepsilon K + 1) e^{-\varepsilon K}) = o(1)$ proves (2). Similarly, $f_2$ is decreasing on $[0, \infty)$ with $f_2(0) = 1$ and $\int_0^{\infty} f_2(x)\, dx = \bigl[-x^2/(e^x - 1)\bigr]_0^{\infty} + 2 \int_0^{\infty} x/(e^x - 1)\, dx = \pi^2/3$, so monotone integral comparison gives $\varepsilon \sum_{k = 1}^{\infty} f_2(k\varepsilon) = \pi^2/3 + O(\varepsilon)$, proving (3); and $0 \le f_3(x) \le C_3 e^{-x/2}$ on $[0, \infty)$ gives $\varepsilon \sum_{k = 1}^{\infty} f_3(k\varepsilon) = O(1)$, proving (4).
+\end{proof}
+
+\subsection{Fourier local central limit theorem for lattice sums}\label{subsec:lclt}
+
+Fourier inversion over $[-\pi, \pi]$ on finite product configurations avoids infinite product spaces and applies uniformly both to the standard Boltzmann partition weight (Theorem~\ref{thm:1.3}) and to the decoupled cutoff weight $\widehat{W}_{M}$ (Theorem~\ref{thm:1.5}).
+
+\begin{lemma}[General Fourier local central limit theorem for independent nonnegative integer summands]\label{lem:3.2}
+For each $n \ge 1$, let $X_{n, k}$ \textup{(}$k \in I_n$, $I_n$ finite\textup{)} be independent discrete nonnegative integer random variables with finite support, sum $S_n = \sum_{k \in I_n} X_{n, k}$, mean $\mu_n = \sum_{k \in I_n} \mathbb{E}[X_{n, k}]$, variance $\sigma_n^2 = \sum_{k \in I_n} \mathrm{Var}(X_{n, k})$, and centered third-moment sum $\tau_n = \sum_{k \in I_n} \mathbb{E}\bigl[|X_{n, k} - \mathbb{E}[X_{n, k}]|^3\bigr]$. Let $\varepsilon_n = \pi/\sqrt{6n}$ and let $m_n \in \mathbb{N}$ be target integers. Assume that:
+\begin{enumerate}
+\item $\varepsilon_n^3 \sigma_n^2 \to \pi^2/3$ as $n \to \infty$;
+\item $\varepsilon_n^{41/10} \tau_n \to 0$ and $\varepsilon_n^{13/10} |m_n - \mu_n| \to 0$ as $n \to \infty$;
+\item setting $K_n = \lfloor 1/\varepsilon_n \rfloor + 1$, there exists a constant $c_0 > 0$ such that for all sufficiently large $n$ and every integer $k \in [2 K_n, 20 K_n]$, one has $k \in I_n$, $\mathbb{P}(X_{n, k} = 0) \ge c_0$, and $\mathbb{P}(X_{n, k} = k) \ge c_0$.
+\end{enumerate}
+Then as $n \to \infty$,
+\[
+\lim_{n \to \infty} \varepsilon_n^{-3/2}\, \mathbb{P}(S_n = m_n) = \frac{\sqrt{3}}{\pi \sqrt{2\pi}},
+\qquad \text{equivalently} \qquad
+\lim_{n \to \infty} \sqrt{2\pi \sigma_n^2}\; \mathbb{P}(S_n = m_n) = 1.
+\]
+\end{lemma}
+
+\begin{proof}
+By orthogonality $\mathbf{1}_{d = 0} = (2\pi)^{-1} \int_{-\pi}^{\pi} e^{\mathrm{i} d\theta}\, d\theta$ ($d \in \mathbb{Z}$) and independence of $(X_{n, k})_{k \in I_n}$,
+\begin{equation}\label{eq:3.2}
+\mathbb{P}(S_n = m_n) = \frac{1}{2\pi} \int_{-\pi}^{\pi} e^{-\mathrm{i}\theta m_n} \Phi_n(\theta)\, d\theta,
+\qquad
+\Phi_n(\theta) = \prod_{k \in I_n} \phi_{n, k}(\theta),
+\quad
+\phi_{n, k}(\theta) = \mathbb{E}\bigl[e^{\mathrm{i}\theta X_{n, k}}\bigr].
+\end{equation}
+Set the central cutoff $\theta_0 = \varepsilon_n^{7/5}$. By (1) and (2), $\sigma_n \theta_0 \asymp \varepsilon_n^{-1/10} \to \infty$, $\tau_n \theta_0^3 = \varepsilon_n^{1/10} (\varepsilon_n^{41/10} \tau_n) \to 0$, and $|m_n - \mu_n| \theta_0 = \varepsilon_n^{1/10} (\varepsilon_n^{13/10} |m_n - \mu_n|) \to 0$.
+
+\emph{Central arc $|\theta| \le \theta_0$.} For each $k \in I_n$, write $Y_k = X_{n, k} - \mu_{n, k}$, $\mu_{n, k} = \mathbb{E}[X_{n, k}]$, $\sigma_{n, k}^2 = \mathbb{E}[Y_k^2]$, and $\tau_{n, k} = \mathbb{E}[|Y_k|^3]$. Using $|e^{\mathrm{i} y} - (1 + \mathrm{i} y - y^2/2)| \le |y|^3/6$ ($y \in \mathbb{R}$) and $0 \le e^{-x} - (1 - x) \le x^2/2$ ($x \ge 0$), one has $|e^{-\mathrm{i}\theta \mu_{n, k}} \phi_{n, k}(\theta) - e^{-\sigma_{n, k}^2 \theta^2/2}| \le \frac{1}{6} \tau_{n, k} |\theta|^3 + \frac{1}{8} \sigma_{n, k}^4 \theta^4$. Since $\sigma_{n, k}^2 \le \tau_{n, k}^{2/3}$ by Jensen's inequality, $\sigma_{n, k}^4 \theta^4 \le \tau_{n, k} |\theta|^3 (\tau_n |\theta|^3)^{1/3}$, and telescoping the product of contractions in the unit disk yields
+\[
+\Bigl|e^{-\mathrm{i}\theta \mu_n} \Phi_n(\theta) - e^{-\sigma_n^2 \theta^2/2}\Bigr|
+\le \sum_{k \in I_n} \Bigl|e^{-\mathrm{i}\theta \mu_{n, k}} \phi_{n, k}(\theta) - e^{-\sigma_{n, k}^2 \theta^2/2}\Bigr|
+\le \frac{1}{6}\tau_n \theta_0^3 + \frac{1}{8}(\tau_n \theta_0^3)^{4/3}.
+\]
+Also $|e^{-\mathrm{i}\theta m_n} \Phi_n(\theta) - e^{-\mathrm{i}\theta \mu_n} \Phi_n(\theta)| \le |m_n - \mu_n| \theta_0$. Put $\delta_n = |m_n - \mu_n|\theta_0 + \frac{1}{6}\tau_n \theta_0^3 + \frac{1}{8}(\tau_n \theta_0^3)^{4/3}$. Since $\theta_0 \varepsilon_n^{-3/2} = \varepsilon_n^{-1/10}$ while $\varepsilon_n^{-1/10} \delta_n = \varepsilon_n^{13/10}|m_n - \mu_n| + \frac{1}{6}\varepsilon_n^{41/10}\tau_n + \frac{1}{8}\varepsilon_n^{1/30}(\varepsilon_n^{41/10}\tau_n)^{4/3} \to 0$ by (2), integrating over $[-\theta_0, \theta_0]$ and substituting $u = \sigma_n \theta$ (with $\sigma_n \theta_0 \to \infty$) yields
+\[
+\frac{\varepsilon_n^{-3/2}}{2\pi} \int_{-\theta_0}^{\theta_0} e^{-\mathrm{i}\theta m_n} \Phi_n(\theta)\, d\theta
+= \frac{1}{2\pi \varepsilon_n^{3/2} \sigma_n} \int_{-\sigma_n \theta_0}^{\sigma_n \theta_0} e^{-u^2/2}\, du + O(\varepsilon_n^{-1/10}\delta_n)
+\longrightarrow \frac{\sqrt{3}}{\pi\sqrt{2\pi}}.
+\]
+
+\emph{Minor arcs $\theta_0 < |\theta| \le \pi$.} Replacing $c_0$ by $\min(c_0, 1/2)$ if necessary so that $0 < c_0 \le 1/2$, for any discrete variable $X$ with $\mathbb{P}(X = 0) \ge c_0$ and $\mathbb{P}(X = k) \ge c_0$, separating atoms of weight $c_0$ at $0$ and $k$ and leaving the remaining mass nonnegative gives
+\begin{align}
+\bigl|\mathbb{E}[e^{\mathrm{i}\theta X}]\bigr|
+&\le (1 - 2 c_0) + c_0 |1 + e^{\mathrm{i} k\theta}|
+= 1 - 2 c_0 + c_0 \sqrt{2 + 2\cos(k\theta)} \nonumber \\
+&\le 1 - \frac{c_0}{2}\bigl(1 - \cos(k\theta)\bigr)
+\le e^{-c_0^2 (1 - \cos(k\theta))}, \label{eq:3.3}
+\end{align}
+since $\sqrt{4 - 2t} \le 2 - t/2$ for $0 \le t \le 2$ and $c_0^2 \le c_0/2$. Taking the product over $k \in [2 K_n, 20 K_n]$ in hypothesis (3) gives $|\Phi_n(\theta)| \le \exp\bigl(-c_0^2 \sum_{k = 2 K_n}^{20 K_n} (1 - \cos(k\theta))\bigr)$:
+\begin{itemize}
+\item For $\theta_0 < |\theta| \le 1/(4 K_n)$: every $k \in [2 K_n, 4 K_n]$ satisfies $|k\theta| \le 1$, so $1 - \cos(k\theta) \ge \frac{1}{3} k^2 \theta^2 \ge \frac{4}{3} K_n^2 \theta^2$, and summing over the $2 K_n + 1$ integers in $[2 K_n, 4 K_n]$ yields $|\Phi_n(\theta)| \le \exp(-c_0^2 K_n^3 \theta^2)$. Because $K_n^3 \theta_0^2 \ge \varepsilon_n^{-3} \theta_0^2 = \varepsilon_n^{-1/5} \to \infty$, one obtains
+\[
+\varepsilon_n^{-3/2} \int_{\theta_0 < |\theta| \le 1/(4 K_n)} |\Phi_n(\theta)|\, d\theta
+\le 2\varepsilon_n^{-3/2} (4 K_n)^{-1} e^{-c_0^2 \varepsilon_n^{-1/5}}
+\le \varepsilon_n^{-1/2} e^{-c_0^2 \varepsilon_n^{-1/5}} \to 0.
+\]
+\item For $1/(4 K_n) < |\theta| \le \pi$: from the geometric-sum identity
+\[
+\sum_{k = 2 K_n}^{20 K_n} \cos(k\theta) = \mathrm{Re}\left(\frac{e^{2\mathrm{i} K_n \theta} - e^{\mathrm{i}(20 K_n + 1)\theta}}{1 - e^{\mathrm{i}\theta}}\right)
+\]
+one gets $\bigl|\sum_{k = 2 K_n}^{20 K_n} \cos(k\theta)\bigr| \le 1 / |\sin(\theta/2)|$. Using $\sin u \ge (2/\pi) u$ on $[0, \pi/2]$, $|\sin(\theta/2)| \ge |\theta|/\pi > 1/(4\pi K_n)$, so $\sum_{k = 2 K_n}^{20 K_n} (1 - \cos(k\theta)) \ge (18 K_n + 1) - 4\pi K_n > 5 K_n$ (as $4\pi < 13$) and $|\Phi_n(\theta)| \le e^{-5 c_0^2 K_n} \le e^{-5 c_0^2 / \varepsilon_n}$, giving
+\[
+\varepsilon_n^{-3/2} \int_{1/(4 K_n) < |\theta| \le \pi} |\Phi_n(\theta)|\, d\theta \le 2\pi \varepsilon_n^{-3/2} e^{-5 c_0^2 / \varepsilon_n} \to 0.
+\]
+\end{itemize}
+Combining the central and minor arcs in \eqref{eq:3.2} yields $\varepsilon_n^{-3/2}\, \mathbb{P}(S_n = m_n) \to \sqrt{3}/(\pi\sqrt{2\pi})$, and (1) gives the equivalent $\sqrt{2\pi\sigma_n^2}$ form.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.3}]
+The bound $p(n) \le e^{\pi\sqrt{2n/3}}$ is Lemma~\ref{lem:2.3}\textup{(1)}. For $n \ge 1$, put $\varepsilon_n = \pi/\sqrt{6n}$ and $q_n = e^{-\varepsilon_n}$. Every partition $\lambda \vdash n$ uses only parts $1 \le k \le n$ with multiplicities $0 \le g(k) \le n$. Introduce independent truncated geometric variables $g_k \in \{0, 1, \dots, n\}$ ($1 \le k \le n$) with $\mathbb{P}(g_k = m) = q_n^{km} / T_{n, k}$, where $T_{n, k} = (1 - q_n^{k(n + 1)})/(1 - q_n^k)$, and put $X_{n, k} = k g_k$ and $S_n = \sum_{k = 1}^{n} X_{n, k}$. Then
+\[
+q_n^n\, p(n) = \left(\prod_{k = 1}^{n} T_{n, k}\right) \mathbb{P}(S_n = n).
+\]
+Because $q_n^{k(n + 1)} \le e^{-(n + 1)\varepsilon_n} = e^{-\Omega(\sqrt{n})}$, truncating each geometric variable at level $n$ alters $\sum_{k = 1}^{n} \log T_{n, k}$, $\mu_n$, $\sigma_n^2$, and $\tau_n$ by at most $O(n^6 e^{-n\varepsilon_n}) = o(1)$. By Lemma~\ref{lem:3.1}\textup{(1)}--\textup{(4)} together with $\pi^2/(6\varepsilon_n^2) = n$ and $\pi^2/(6\varepsilon_n) = n\varepsilon_n = \frac{1}{2}\pi\sqrt{2n/3}$, we obtain $\prod_{k = 1}^{n} T_{n, k} = (1 + o(1)) \sqrt{\varepsilon_n / (2\pi)}\, e^{n\varepsilon_n}$, $|n - \mu_n| = O(\varepsilon_n^{-1})$, $\varepsilon_n^3 \sigma_n^2 \to \pi^2/3$, and $\tau_n = O(\varepsilon_n^{-4})$. For every $k \in [2 K_n, 20 K_n]$ with $K_n = \lfloor 1/\varepsilon_n \rfloor + 1$ and sufficiently large $n$, one has $2 < k\varepsilon_n \le 21$, whence $T_{n, k}^{-1} \ge 1 - q_n^k \ge 1/2$, $\mathbb{P}(X_{n, k} = 0) \ge 1/2$, and $\mathbb{P}(X_{n, k} = k) \ge \frac{1}{2} e^{-21}$. Lemma~\ref{lem:3.2} therefore yields
+\[
+p(n) = q_n^{-n} \left(\prod_{k = 1}^{n} T_{n, k}\right) \mathbb{P}(S_n = n)
+\sim e^{2n\varepsilon_n} \sqrt{\frac{\varepsilon_n}{2\pi}} \cdot \frac{\sqrt{3}\,\varepsilon_n^{3/2}}{\pi\sqrt{2\pi}}
+= \frac{\sqrt{3}\, \varepsilon_n^2}{2\pi^2}\, e^{\pi\sqrt{2n/3}}
+= \frac{e^{\pi\sqrt{2n/3}}}{4 n \sqrt{3}},
+\]
+since $\varepsilon_n^2 = \pi^2 / (6n)$.
+\end{proof}
+
+\section{Decoupled Multiplicity-Cutoff Measure and the Dual Euler--Mascheroni Constant}\label{sec:em}
+
+\subsection{Exact tilting representation for $\tilde{a}(n)$}\label{subsec:tilt}
+
+Fix $n \ge 1$, $\varepsilon = \varepsilon_n = \pi/\sqrt{6n}$, $q = q_n = e^{-\varepsilon}$, and $M = M_n = \lfloor \varepsilon^{-3/4} \rfloor$, so for large $n$ one has $M \ge 2$, $y_0 = \varepsilon(M + 1) \asymp \varepsilon^{1/4} \to 0$, and $M\sqrt{\varepsilon} \asymp \varepsilon^{-1/4} \to \infty$. Every unit-free partition $\mu \in \mathcal{C}(n)$ satisfies $m = |\mu| \le 2n$ and $k - 1 \le W(\mu) = n$ for every part $k$ of $\mu$, so its multiplicity function $g$ is supported on $I_n = \{2, 3, \dots, n + 1\}$ with $0 \le g(k) \le n$ since $(k - 1) g(k) \le n$ by \eqref{eq:2.1}. Define the decoupled energy function $\psi_M : I_n \times \mathbb{N} \to \mathbb{N}$ by
+\begin{equation}\label{eq:4.1}
+\psi_M(k, m) = \begin{cases}
+k m & \text{if } m \le M, \\
+(k - 1) m & \text{if } m > M.
+\end{cases}
+\end{equation}
+For any configuration $g : I_n \to \mathbb{N}$ (representing the unit-free partition $\mu(g) = \prod_{k = 2}^{n + 1} k^{g(k)}$), define the decoupled weight, mesoscopic multiplicity sum, and macroscopic collision excess
+\begin{align}
+\widehat{W}_M(g) &= \sum_{k = 2}^{n + 1} \psi_M(k, g(k)),
+\qquad
+R_{\le M}(g) = \sum_{m = 1}^{M} m\, \mathbf{1}_{\exists k \in I_n,\, g(k) = m}, \label{eq:4.2} \\
+\Delta_M(g) &= \sum_{m > M} m\, \max\bigl(0,\, |\{k \in I_n : g(k) = m\}| - 1\bigr) \ge 0. \label{eq:4.3}
+\end{align}
+
+\begin{lemma}[Exact decoupled weight and measure identity]\label{lem:4.1}
+For every configuration $g : I_n \to \mathbb{N}$, one has
+\begin{equation}\label{eq:4.4}
+W(\mu(g)) = \widehat{W}_M(g) - R_{\le M}(g) + \Delta_M(g),
+\end{equation}
+with $\Delta_M(g) = 0$ if and only if no multiplicity $m > M$ occurs for two distinct parts $k_1 < k_2$ in $I_n$. Let $\mathbb{Q}_n$ be the discrete product probability measure on $\Omega_n = \{0, 1, \dots, n\}^{I_n}$ with marginals $\mathbb{Q}_n(g(k) = m) = \widehat{Z}_{n, k}^{-1}\, q^{\psi_M(k, m)}$ \textup{(}$0 \le m \le n$\textup{)}, where $\widehat{Z}_{n, k} = \sum_{m = 0}^{n} q^{\psi_M(k, m)}$, and put $\widehat{Z}_n = \prod_{k = 2}^{n + 1} \widehat{Z}_{n, k}$. Then
+\begin{equation}\label{eq:4.5}
+q^n\, \tilde{a}(n) = \widehat{Z}_n\, \mathbb{E}_{\mathbb{Q}_n}\left[e^{\varepsilon (R_{\le M}(g) - \Delta_M(g))}\, \mathbf{1}_{W(\mu(g)) = n}\right].
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By \eqref{eq:4.1}, for each $m \in \mathcal{M}(\mu(g))$ with fiber size $t_m = |\{k \in I_n : g(k) = m\}| \ge 1$, if $1 \le m \le M$ then the parts with $g(k) = m$ contribute $\sum_{g(k) = m} k m$ to $\widehat{W}_M(g)$ and $\sum_{g(k) = m} k m - m$ to $W(\mu(g))$, a difference of $-m$, matching $-R_{\le M}(g)$ in \eqref{eq:4.2}. If $m > M$, they contribute $\sum_{g(k) = m} (k - 1) m = \sum_{g(k) = m} k m - t_m m$ to $\widehat{W}_M(g)$ and $\sum_{g(k) = m} k m - m$ to $W(\mu(g))$, a difference of $+(t_m - 1) m$, matching $+\Delta_M(g)$ in \eqref{eq:4.3}. Summing over $m \in \mathcal{M}(\mu(g))$ proves \eqref{eq:4.4}. Because every $\mu \in \mathcal{C}(n)$ corresponds bijectively to a unique $g \in \Omega_n$ with $W(\mu(g)) = n$, substituting $q^n = q^{W(\mu(g))} = q^{\widehat{W}_M(g)} e^{\varepsilon(R_{\le M}(g) - \Delta_M(g))}$ and dividing by $\widehat{Z}_n$ gives \eqref{eq:4.5}.
+\end{proof}
+
+Moreover, for all $k \in I_n$, $0 < Z_{n, k} - \widehat{Z}_{n, k} = q^{(k - 1)(n + 1)}/(1 - q^{k - 1}) \le q^{n + 1}/(1 - q) \le (2/\varepsilon) e^{-(n + 1)\varepsilon}$ whenever $n > M$ and $\varepsilon$ is small, so $\prod_{k = 2}^{n + 1} \widehat{Z}_{n, k} = (1 + O(n^2 e^{-\sqrt{n}})) \prod_{k = 2}^{n + 1} Z_{n, k}$, and for all $k \in I_n$, $Z_{n, k} \ge (1 - q^k)^{-1}$ since
+\begin{equation}\label{eq:4.6}
+Z_{n, k}(1 - q^k) - 1 = q^{(k - 1)(M + 1)}\left(\frac{1 - q^k}{1 - q^{k - 1}} - q^{M + 1}\right) > 0
+\end{equation}
+as $(1 - q^k)/(1 - q^{k - 1}) > 1 > q^{M + 1}$.
+
+\subsection{Proof of the dual Euler--Mascheroni saddle theorem}\label{subsec:emproof}
+
+\begin{lemma}[Integral identity for the Euler--Mascheroni constant]\label{lem:4.2}
+One has
+\begin{equation}\label{eq:4.7}
+\int_0^1 \frac{1 - e^{-u}}{u}\, du - \int_1^{\infty} \frac{e^{-u}}{u}\, du = \gamma,
+\end{equation}
+and as $T \to \infty$,
+\begin{equation}\label{eq:4.8}
+\int_0^T x\bigl(1 - e^{-1/x^2}\bigr)\, dx = \log T + \frac{1 - \gamma}{2} + O(T^{-2}).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For every integer $N \ge 1$, integrating the geometric sum $\sum_{j = 0}^{N - 1} (1 - t)^j = (1 - (1 - t)^N)/t$ over $t \in [0, 1]$ gives $H_N = \sum_{k = 1}^{N} k^{-1} = \int_0^1 (1 - (1 - t)^N) t^{-1}\, dt$. Substituting $u = N t \in [0, N]$ and subtracting $\log N = \int_1^N u^{-1}\, du$ yields
+\[
+H_N - \log N = \int_0^1 \frac{1 - (1 - u/N)^N}{u}\, du - \int_1^N \frac{(1 - u/N)^N}{u}\, du.
+\]
+For every $u \in (0, N]$, setting $s = u/N \in (0, 1]$, the bound $\log(1 - s) \le -s$ gives $0 \le (1 - u/N)^N \le e^{-u}$, and for $0 < s \le 1/2$, $-\log(1 - s) - s \le s^2$ implies $0 \le e^{-u} - (1 - u/N)^N = e^{-u}(1 - e^{N(\log(1 - s) + s)}) \le e^{-u} N s^2 = (u^2/N) e^{-u}$. Therefore on $(0, 1]$ (with $N \ge 2$) the integral difference from $(1 - e^{-u})/u$ is bounded by $N^{-1} \int_0^1 u e^{-u}\, du \le N^{-1}$, on $[1, N/2]$ by $N^{-1} \int_1^{\infty} u e^{-u}\, du \le 2 N^{-1}$, and on $[N/2, \infty)$ both $(1 - u/N)^N/u$ and $e^{-u}/u$ integrate to $O(e^{-N/2})$. Passing to the limit $N \to \infty$ proves \eqref{eq:4.7}.
+
+For \eqref{eq:4.8} with $T > 1$, put $\delta = T^{-2} \in (0, 1)$. Changing variables by $u = x^{-2}$ ($x\, dx = -\frac{1}{2} u^{-2}\, du$) and integrating by parts gives
+\[
+\int_0^T x\bigl(1 - e^{-1/x^2}\bigr)\, dx
+= \frac{1}{2} \int_{\delta}^{\infty} \frac{1 - e^{-u}}{u^2}\, du
+= \frac{1 - e^{-\delta}}{2\delta} - \frac{1}{2} \int_{\delta}^{1} \frac{1 - e^{-u}}{u}\, du + \frac{1}{2} \int_{\delta}^{1} \frac{du}{u} + \frac{1}{2} \int_1^{\infty} \frac{e^{-u}}{u}\, du.
+\]
+Since $(1 - e^{-\delta})/(2\delta) = 1/2 + O(\delta)$, $\frac{1}{2}\int_{\delta}^{1} u^{-1}\, du = -\frac{1}{2}\log\delta = \log T$, and $\int_0^{\delta} (1 - e^{-u}) u^{-1}\, du = O(\delta)$, substituting \eqref{eq:4.7} yields $\log T + (1 - \gamma)/2 + O(T^{-2})$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.4}]
+Write $\varepsilon = \varepsilon_n$, $q = e^{-\varepsilon}$, $M = M_n = \lfloor \varepsilon^{-3/4} \rfloor$, and $y_0 = \varepsilon(M + 1)$, so $y_0 = \varepsilon M + \varepsilon \asymp \varepsilon^{1/4} \to 0$ and $\log y_0 = \log(\varepsilon M) + O(M^{-1})$.
+
+\emph{(1) Macroscopic upper-tail limit.} Reindex $k = j + 1$ ($1 \le j \le n$) in \eqref{eq:1.10} and write $\rho_j = (1 - q^{j + 1})/(1 - q^j) = 1 + q^j / \sum_{i = 0}^{j - 1} q^i$. Because $j q^j \le \sum_{i = 0}^{j - 1} q^i \le j$, one has $q^j/j \le \rho_j - 1 \le 1/j$, and setting $\delta_j = \rho_j - 1 - 1/j$ gives
+\[
+-\varepsilon \le \delta_j \le 0
+\]
+for every $j \ge 1$: indeed, for each $0 \le i \le j - 1$, $0 \le q^i - q^j = q^i(1 - e^{-(j - i)\varepsilon}) \le (j - i)\varepsilon q^i \le j\varepsilon q^i$, so $0 \le -\delta_j = \bigl(\sum_{i = 0}^{j - 1} (q^i - q^j)\bigr) / \bigl(j \sum_{i = 0}^{j - 1} q^i\bigr) \le \varepsilon$. Therefore \eqref{eq:4.6} factorizes for every $1 \le j \le n$ as
+\[
+Z_{n, j + 1}(1 - q^{j + 1})
+= 1 + e^{-j y_0}\left(\frac{1}{j} + 1 - e^{-y_0} + \delta_j\right)
+= \left(1 + \frac{e^{-j y_0}}{j}\right)\left(1 + \frac{e^{-j y_0}(1 - e^{-y_0} + \delta_j)}{1 + e^{-j y_0}/j}\right).
+\]
+Taking logarithms splits $\mathcal{U}(n) = \sum_{j = 1}^{n} A_j + \sum_{j = 1}^{n} B_j$:
+\begin{itemize}
+\item For $\sum_{j = 1}^{n} A_j = \sum_{j = 1}^{n} \log(1 + e^{-j y_0}/j)$, set $\ell(u) = \log(1 + u) - u$ ($u \ge 0$), which satisfies $|\ell'(u)| = u/(1 + u) \le u$, and rearrange
+\[
+\sum_{j = 1}^{n} A_j = \sum_{j = 1}^{n} \left(\log\left(1 + \frac{1}{j}\right) - \frac{1}{j}\right) + \sum_{j = 1}^{n} \frac{e^{-j y_0}}{j} + \sum_{j = 1}^{n} \left(\ell\left(\frac{e^{-j y_0}}{j}\right) - \ell\left(\frac{1}{j}\right)\right).
+\]
+The first sum equals $\log(n + 1) - H_n = -\gamma + o(1)$. The second sum equals $-\log(1 - e^{-y_0}) - \sum_{j = n + 1}^{\infty} e^{-j y_0}/j = -\log y_0 + O(y_0 + e^{-n y_0}/y_0) = -\log(\varepsilon M) + o(1)$ since $n y_0 \asymp \varepsilon^{-7/4} \to \infty$. In the third sum, the mean value theorem yields $\bigl|\ell(e^{-j y_0}/j) - \ell(1/j)\bigr| \le j^{-2}(1 - e^{-j y_0}) \le j^{-2} \min(1, j y_0)$, whose sum over $j \ge 1$ is bounded by $y_0 \sum_{j \le 1/y_0} j^{-1} + \sum_{j > 1/y_0} j^{-2} = O(y_0 \log(1/y_0)) \to 0$. Thus $\sum_{j = 1}^{n} A_j = -\gamma - \log(\varepsilon M) + o(1)$.
+\item For $\sum_{j = 1}^{n} B_j$, let $w_j = e^{-j y_0}(1 - e^{-y_0} + \delta_j)/(1 + e^{-j y_0}/j)$. Since $1 - e^{-y_0} = y_0 + O(y_0^2)$ and $|\delta_j| \le \varepsilon = o(y_0^2)$, one has $|w_j| \le 2 y_0 e^{-j y_0} \le 1/2$ for large $n$. Using $|\log(1 + w_j) - w_j| \le w_j^2$ gives
+\[
+\sum_{j = 1}^{n} B_j = \sum_{j = 1}^{n} \frac{y_0 e^{-j y_0}}{1 + e^{-j y_0}/j} + O\left(\sum_{j = 1}^{\infty} y_0^2 e^{-j y_0}\right) = \sum_{j = 1}^{n} y_0 e^{-j y_0} - \sum_{j = 1}^{n} \frac{y_0 e^{-2 j y_0}}{j + e^{-j y_0}} + O(y_0).
+\]
+Here $\sum_{j = 1}^{n} y_0 e^{-j y_0} = y_0 e^{-y_0}/(1 - e^{-y_0}) + O(e^{-n y_0}) = 1 + O(y_0)$, while $0 \le \sum_{j = 1}^{n} y_0 e^{-2 j y_0}/(j + e^{-j y_0}) \le y_0 \sum_{j = 1}^{\infty} e^{-2 j y_0}/j = -y_0 \log(1 - e^{-2 y_0}) = O(y_0 \log(1/y_0)) \to 0$. Thus $\sum_{j = 1}^{n} B_j = 1 + o(1)$, and adding the two sums gives $\mathcal{U}(n) + \log(\varepsilon M) \to 1 - \gamma$.
+\end{itemize}
+
+\emph{(2) Mesoscopic lower-tail limit.} Write $p_{k, m} = Z_{n, k}^{-1} q^{km}$ and $p^{\mathrm{BE}}_{k, m} = (1 - q^k) q^{km}$ for $k \in I_n$ and $1 \le m \le M$. By \eqref{eq:4.6} and the bounds $\rho_j - 1 \le 1/j$, $1 - q^{M + 1} \le y_0$, and $1 - q^{j + 1} \le (j + 1)\varepsilon \le 2 j\varepsilon$, one has $0 \le p^{\mathrm{BE}}_{j + 1, m} - p_{j + 1, m} \le p^{\mathrm{BE}}_{j + 1, m} \bigl(Z_{n, j + 1}(1 - q^{j + 1}) - 1\bigr) \le 2 j\varepsilon\, e^{-j y_0}(j^{-1} + y_0) = 2\varepsilon(1 + j y_0) e^{-j y_0}$. Since $\bigl|\prod_k (1 - a_k) - \prod_k (1 - b_k)\bigr| \le \sum_k |a_k - b_k|$ for $a_k, b_k \in [0, 1]$, replacing $p_{k, m}$ by $p^{\mathrm{BE}}_{k, m}$ in \eqref{eq:1.11} changes $\mathcal{L}(n)$ by at most
+\begin{align*}
+\varepsilon \sum_{m = 1}^{M} m \sum_{j = 1}^{n} 2\varepsilon(1 + j y_0) e^{-j y_0}
+&\le \varepsilon^2 M(M + 1) \left(\frac{2 e^{-y_0}}{1 - e^{-y_0}} + \frac{2 y_0 e^{-y_0}}{(1 - e^{-y_0})^2}\right) \\
+&= O\left(\frac{\varepsilon^2 M^2}{y_0}\right) = O(\varepsilon^{1/4}) \to 0.
+\end{align*}
+Next, let $q^{\mathrm{BE}}_m = 1 - \prod_{k = 2}^{n + 1} (1 - p^{\mathrm{BE}}_{k, m})$ and $\lambda_m = \sum_{k = 2}^{\infty} p^{\mathrm{BE}}_{k, m} = q^{2m}/(1 - q^m) - q^{2(m + 1)}/(1 - q^{m + 1})$. Split $1 \le m \le M$ at $M_0 = \lceil \varepsilon^{-1/4} \rceil$. On $1 \le m < M_0$, both $q^{\mathrm{BE}}_m$ and $1 - e^{-1/(\varepsilon m^2)}$ lie in $[0, 1]$, so their difference contributes at most $\varepsilon M_0^2 = O(\varepsilon^{1/2}) \to 0$. On $M_0 \le m \le M$, every factor obeys $p^{\mathrm{BE}}_{k, m} = (1 - q^k) q^{km} \le 1/(m + 1)$ (as $1 \ge 1 - u^{m + 1} = (1 - u)\sum_{i = 0}^{m} u^i \ge (m + 1)(1 - u) u^m$ for $u \in [0, 1]$), so for large $n$ one has $p^{\mathrm{BE}}_{k, m} \le 1/2$ and $\bigl|-\log \prod_{k = 2}^{n + 1} (1 - p^{\mathrm{BE}}_{k, m}) - \lambda_m\bigr| \le \sum_{k = 2}^{\infty} (p^{\mathrm{BE}}_{k, m})^2 + \sum_{k = n + 2}^{\infty} p^{\mathrm{BE}}_{k, m} \le \lambda_m/(m + 1) + e^{-n\varepsilon}$. Moreover, $e^{-2x}/(1 - e^{-x}) = x^{-1} - 3/2 + O(x)$ uniformly for $0 < x \le 1$; applying this at $x = \varepsilon m$ and $x = \varepsilon(m + 1)$ (both $\le y_0 \le 1$) gives $\lambda_m = (\varepsilon m(m + 1))^{-1} + O(\varepsilon) = (\varepsilon m^2)^{-1} + O((\varepsilon m^3)^{-1} + \varepsilon)$. Because $|e^{-a} - e^{-b}| \le |a - b|$ for $a, b \ge 0$, one gets $\bigl|q^{\mathrm{BE}}_m - (1 - e^{-1/(\varepsilon m^2)})\bigr| = O((\varepsilon m^3)^{-1} + \varepsilon)$, whose $\varepsilon m$-weighted sum over $M_0 \le m \le M$ is $O\bigl(\sum_{m \ge M_0} m^{-2} + \varepsilon^2 M^2\bigr) = O(M_0^{-1} + \varepsilon^{1/2}) = O(\varepsilon^{1/4}) \to 0$.
+
+Consequently, $\mathcal{L}(n) = \sqrt{\varepsilon} \sum_{m = 1}^{M} f(m\sqrt{\varepsilon}) + O(\varepsilon^{1/4})$, where $f(x) = x(1 - e^{-1/x^2})$ for $x > 0$ and $f(0) = 0$. The function $f$ is continuous and bounded on $[0, \infty)$ ($0 \le f(x) \le 1$ since $1 - e^{-1/x^2} \le \min(1, x^{-2})$), and $f'(x) = 1 - (1 + 2 x^{-2}) e^{-1/x^2}$ vanishes at the unique root $x_* > 0$ of $e^{1/x_*^2} = 1 + 2/x_*^2$, with $f$ strictly increasing on $[0, x_*]$ and strictly decreasing on $[x_*, \infty)$. Hence $\sqrt{\varepsilon} \sum_{m = 1}^{M} f(m\sqrt{\varepsilon})$ differs from $\int_0^{M\sqrt{\varepsilon}} f(x)\, dx$ by at most $2 f(x_*)\sqrt{\varepsilon} = O(\varepsilon^{1/2})$. Applying \eqref{eq:4.8} of Lemma~\ref{lem:4.2} at $T = M\sqrt{\varepsilon} \asymp \varepsilon^{-1/4} \to \infty$ gives $\mathcal{L}(n) = \log(\sqrt{\varepsilon}\, M) + (1 - \gamma)/2 + O(\varepsilon^{1/4})$, proving (2).
+
+\emph{(3) Cutoff cancellation.} Adding (1) and (2) cancels $\log M$ identically:
+\[
+\bigl(\mathcal{U}(n) + \log\varepsilon + \log M\bigr) + \Bigl(\mathcal{L}(n) - \frac{1}{2}\log\varepsilon - \log M\Bigr) = \mathcal{U}(n) + \mathcal{L}(n) + \frac{1}{2}\log\varepsilon \longrightarrow \frac{3(1 - \gamma)}{2}.\qedhere
+\]
+\end{proof}
+
+\subsection{Macroscopic collision decay and negative-association concentration}\label{subsec:na}
+
+\begin{lemma}[Upper-tail collision bound and mesoscopic negative association]\label{lem:4.3}
+Under the product probability measure $\mathbb{Q}_n$ of Lemma~\ref{lem:4.1} \textup{(}with $\varepsilon = \pi/\sqrt{6n}$ and $M = \lfloor \varepsilon^{-3/4} \rfloor$\textup{)}, define the collision-free event $\mathcal{G}_n = \{\Delta_M(g) = 0\}$ and the modified mesoscopic sum $R_{\le M}^{*}(g) = 1 + \sum_{m = 2}^{M} m\, I_m(g)$, where $I_m(g) = \mathbf{1}_{\exists k \in I_n,\, g(k) = m}$. Put $\mu_n^{*} = \mathbb{E}_{\mathbb{Q}_n}[R_{\le M}^{*}]$. Then for all sufficiently large $n$:
+\begin{enumerate}
+\item $\mathbb{Q}_n(\mathcal{G}_n^c) = O(\varepsilon^{1/4})$;
+\item $\varepsilon \mu_n^{*} = \mathcal{L}(n) + O(\varepsilon)$ and $\mathrm{Var}_{\mathbb{Q}_n}(R_{\le M}^{*}) \le M \mu_n^{*} = O\bigl(\varepsilon^{-7/4} \log(1/\varepsilon)\bigr)$;
+\item for every real $t \ge 0$, $\mathbb{E}_{\mathbb{Q}_n}\bigl[e^{t R_{\le M}^{*}}\bigr] \le e^t \prod_{m = 2}^{M} \mathbb{E}_{\mathbb{Q}_n}\bigl[e^{t m I_m}\bigr]$; in particular, $\mathbb{E}_{\mathbb{Q}_n}\bigl[e^{2\varepsilon(R_{\le M}^{*} - \mu_n^{*})}\bigr] \le 2$ for all sufficiently large $n$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Note first that $\widehat{Z}_{n, k}^{-1} = (1 + O(e^{-\sqrt{n}})) Z_{n, k}^{-1} \le 2(1 - q^k) \le 2 k\varepsilon$ for all $k \in I_n$.
+
+\emph{(1)} By the union bound and independence of $(g(k))_{k \in I_n}$,
+\[
+\mathbb{Q}_n(\mathcal{G}_n^c)
+\le \sum_{m = M + 1}^{n} \sum_{2 \le k_1 < k_2 \le n + 1} \mathbb{Q}_n(g(k_1) = m)\, \mathbb{Q}_n(g(k_2) = m)
+\le \frac{1}{2} \sum_{m = M + 1}^{n} \left(\sum_{k = 2}^{n + 1} 2 k\varepsilon\, q^{(k - 1)m}\right)^2.
+\]
+For each $m > M$, $\sum_{k = 2}^{\infty} k q^{(k - 1)m} = \sum_{j = 1}^{\infty} (j + 1) q^{jm} = q^m/(1 - q^m)^2 + q^m/(1 - q^m) \le 2 q^m/(1 - q^m)^2$. Using $(e^x - 1)(1 - e^{-x}) = (e^{x/2} - e^{-x/2})^2 \ge x^2$ gives $q^m/(1 - q^m)^2 = 1/(e^{m\varepsilon/2} - e^{-m\varepsilon/2})^2 \le (m\varepsilon)^{-2}$, so $2\varepsilon \sum_{k = 2}^{n + 1} k q^{(k - 1)m} \le 4/(\varepsilon m^2)$. Squaring and summing gives $\mathbb{Q}_n(\mathcal{G}_n^c) \le 8 \varepsilon^{-2} \sum_{m = M + 1}^{\infty} m^{-4} \le 8 \varepsilon^{-2} \int_M^{\infty} x^{-4}\, dx = 8/(3 \varepsilon^2 M^3) = O(\varepsilon^{1/4})$.
+
+\emph{(2)} Since $|R_{\le M}^{*} - R_{\le M}| \le 1$ and $\widehat{Z}_{n, k}^{-1} = (1 + O(e^{-\sqrt{n}})) Z_{n, k}^{-1}$, one has $\varepsilon \mu_n^{*} = \mathcal{L}(n) + O(\varepsilon) = O(\log(1/\varepsilon))$ by Theorem~\ref{thm:1.4}\textup{(2)}. For any two distinct multiplicities $2 \le r < s \le M$, the events $\{g(k) = r\}$ and $\{g(k) = s\}$ are disjoint for each $k$, so writing $\hat{p}_{k, m} = \mathbb{Q}_n(g(k) = m)$ gives $\mathbb{Q}_n(I_r = 0 \text{ and } I_s = 0) = \prod_{k = 2}^{n + 1} (1 - \hat{p}_{k, r} - \hat{p}_{k, s}) \le \prod_{k = 2}^{n + 1} (1 - \hat{p}_{k, r})(1 - \hat{p}_{k, s}) = \mathbb{Q}_n(I_r = 0)\,\mathbb{Q}_n(I_s = 0)$. Adding $\mathbb{Q}_n(I_r = 1) + \mathbb{Q}_n(I_s = 1) - 1$ to both sides yields $\mathrm{Cov}_{\mathbb{Q}_n}(I_r, I_s) \le 0$. Consequently,
+\begin{align*}
+\mathrm{Var}_{\mathbb{Q}_n}(R_{\le M}^{*})
+&= \sum_{m = 2}^{M} m^2\, \mathrm{Var}(I_m) + 2 \sum_{2 \le r < s \le M} r s\, \mathrm{Cov}(I_r, I_s) \\
+&\le \sum_{m = 2}^{M} m^2\, \mathbb{E}[I_m]
+\le M \mu_n^{*} = O\bigl(\varepsilon^{-7/4}\log(1/\varepsilon)\bigr).
+\end{align*}
+
+\emph{(3)} More generally, for any finite subset $F \subseteq I_n$ and any nonnegative weights $(w_m)_{m = 2}^{M}$, putting $I_m(F) = \mathbf{1}_{\exists k \in F,\, g(k) = m}$, induction on $|F|$ shows $\mathbb{E}\bigl[\prod_{m = 2}^{M} e^{w_m I_m(F)}\bigr] \le \prod_{m = 2}^{M} \mathbb{E}\bigl[e^{w_m I_m(F)}\bigr]$. The base case $F = \emptyset$ is $1 \le 1$. For $F' = F \sqcup \{k\}$, write $u_m = e^{w_m} - 1 \ge 0$ and condition on $I(F) = (\eta_m)_{m = 2}^{M} \in \{0, 1\}^{\{2, \dots, M\}}$: because $g(k)$ takes at most one value in $\{m : \eta_m = 0\}$,
+\[
+\mathbb{E}_{g(k)}\left[\prod_{m : \eta_m = 0} e^{w_m \mathbf{1}_{g(k) = m}}\right] = 1 + \sum_{m : \eta_m = 0} \hat{p}_{k, m} u_m \le \prod_{m : \eta_m = 0} (1 + \hat{p}_{k, m} u_m).
+\]
+Multiplying by $\prod_{m : \eta_m = 1} e^{w_m}$ gives
+\[
+\mathbb{E}_{g(k)}\left[\prod_{m = 2}^{M} e^{w_m I_m(F')} \,\middle|\, I(F) = \eta\right]
+\le \left(\prod_{m = 2}^{M} (1 + \hat{p}_{k, m} u_m)\right) \prod_{m = 2}^{M} e^{\tilde{w}_m \eta_m},
+\]
+where $e^{\tilde{w}_m} = (1 + u_m)/(1 + \hat{p}_{k, m} u_m) \ge 1$ and $\tilde{w}_m \ge 0$. Taking expectations over $I(F)$, applying the induction hypothesis with $(\tilde{w}_m)$, and using the identity
+\[
+(1 + \hat{p}_{k, m} u_m)\,\mathbb{E}\bigl[e^{\tilde{w}_m I_m(F)}\bigr] = 1 + u_m\bigl(1 - (1 - \mathbb{E}[I_m(F)])(1 - \hat{p}_{k, m})\bigr) = \mathbb{E}\bigl[e^{w_m I_m(F')}\bigr]
+\]
+completes the induction. Setting $F = I_n$ and $w_m = t m$ proves the first claim; for $t = 2\varepsilon$, one has $2\varepsilon m \le 2\varepsilon M \le 1$ for large $n$, so $e^{2\varepsilon m} - 1 \le 2\varepsilon m + 4\varepsilon^2 m^2$ and $\log \mathbb{E}[e^{2\varepsilon m I_m}] \le \mathbb{E}[I_m](2\varepsilon m + 4\varepsilon^2 m^2)$. Summing over $2 \le m \le M$ yields $\log \mathbb{E}[e^{2\varepsilon(R_{\le M}^{*} - \mu_n^{*})}] \le 4\varepsilon^2 M \mu_n^{*} = O(\varepsilon^{1/4}\log(1/\varepsilon)) \to 0$, which is less than $\log 2$ for large $n$.
+\end{proof}
+
+\section{Conditional Bernoulli Smoothing and Proofs of Theorems~\ref{thm:1.5}, \ref{thm:1.6}, and~\ref{thm:1.7}}\label{sec:smooth}
+
+\subsection{Conditional Bernoulli splitting on the smoothing block}\label{subsec:bern}
+
+Since the event $\{W(\mu(g)) = n\} = \{\widehat{W}_M(g) = n + R_{\le M}(g) - \Delta_M(g)\}$ couples $\widehat{W}_M(g)$ to the random shift $R_{\le M}(g) - \Delta_M(g)$, one isolates a block of parts whose binary choices $g(k) \in \{0, 1\}$ smooth the distribution of $\widehat{W}_M(g)$ without affecting any multiplicity $m \ge 2$.
+
+Set $K_n = \lfloor 1/\varepsilon_n \rfloor + 1$ and define the smoothing block $\mathcal{S}_n = \{k \in \mathbb{N} : 2 K_n \le k \le 20 K_n\} \subseteq I_n$ (for $n \ge 400$). For each $k \in \mathcal{S}_n$, put $B_k(g) = \mathbf{1}_{g(k) \le 1}$. Under $\mathbb{Q}_n$, conditional on the $\sigma$-algebra $\mathcal{F}_n$ generated by $(g(k))_{k \in I_n \setminus \mathcal{S}_n}$, $(B_k(g))_{k \in \mathcal{S}_n}$, and $(g(k))_{k \in \mathcal{S}_n : B_k(g) = 0}$, the variables $(g(k))_{k \in \mathcal{B}(g)}$ on the active set $\mathcal{B}(g) = \{k \in \mathcal{S}_n : B_k(g) = 1\}$ are mutually independent Bernoulli random variables with parameters $\alpha_k = q_n^k / (1 + q_n^k) \in [e^{-21}/2, 1/2)$, since $2 \le k\varepsilon_n \le 21$ for large $n$. In particular, $R_{\le M}^{*}(g)$, $\Delta_M(g)$, $\mathcal{G}_n$, and the residual sum $W_{\mathrm{res}}(g) = \widehat{W}_M(g) - S_{\mathcal{B}}(g)$, where $S_{\mathcal{B}}(g) = \sum_{k \in \mathcal{B}(g)} k g(k)$, are all completely determined by $\mathcal{F}_n$ because $g(k) \in \{0, 1\}$ never equals any $m \ge 2$. Moreover, on the event $E_{1, n} = \{\exists k \in \mathcal{B}(g),\, g(k) = 1\}$, one has $I_1(g) = 1$ and hence $R_{\le M}(g) = R_{\le M}^{*}(g)$ identically.
+
+\begin{lemma}[Uniform conditional pointwise and Lipschitz bounds]\label{lem:5.1}
+Define the $\mathcal{F}_n$-measurable density event $E_{\mathrm{den}, n} = \{|\mathcal{S}_n \setminus \mathcal{B}(g)| \le K_n\}$. There exist absolute constants $c_1, C_1, C_2 > 0$ such that for all sufficiently large $n$:
+\begin{enumerate}
+\item $\mathbb{Q}_n(E_{\mathrm{den}, n}^c) + \mathbb{Q}_n(E_{\mathrm{den}, n} \cap E_{1, n}^c) \le e^{-c_1 / \varepsilon_n}$;
+\item for every configuration of $\mathcal{F}_n$ in $E_{\mathrm{den}, n}$ and all integers $a, b \in \mathbb{Z}$,
+\[
+\mathbb{Q}_n(S_{\mathcal{B}} = a \mid \mathcal{F}_n) \le C_1 \varepsilon_n^{3/2},
+\qquad
+\bigl|\mathbb{Q}_n(S_{\mathcal{B}} = a \mid \mathcal{F}_n) - \mathbb{Q}_n(S_{\mathcal{B}} = b \mid \mathcal{F}_n)\bigr| \le C_2 |a - b|\, \varepsilon_n^3.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{(1)} For each $k \in \mathcal{S}_n$, one has $k \ge 2 K_n \ge 2/\varepsilon_n$ and hence $(k - 1) y_0 \to \infty$ as $n \to \infty$, so \eqref{eq:4.6} gives $\widehat{Z}_{n, k}(1 - q_n^k) \le Z_{n, k}(1 - q_n^k) = 1 + o(1)$ uniformly in $k \in \mathcal{S}_n$. Thus $\mathbb{Q}_n(B_k = 1) = (1 + q_n^k)/\widehat{Z}_{n, k} = (1 - q_n^{2k})(1 + o(1)) \ge (1 - e^{-4})(1 + o(1)) > 0.98$ for large $n$, giving $\mathbb{Q}_n(B_k = 0) \le 0.02$. By independence of $(B_k)_{k \in \mathcal{S}_n}$ and Markov's inequality on $e^{|\mathcal{S}_n \setminus \mathcal{B}|}$, one has $\mathbb{Q}_n(|\mathcal{S}_n \setminus \mathcal{B}| > K_n) \le e^{-K_n} (1 + 0.02(e - 1))^{18 K_n + 1} \le e^{-K_n + 0.65 K_n} = e^{-0.35 K_n}$ for large $n$. On $E_{\mathrm{den}, n}$, $|\mathcal{B}| \ge 17 K_n$ and each $k \in \mathcal{B}$ has $\alpha_k \ge c_* = e^{-21}/2$, so $\mathbb{Q}_n(E_{1, n}^c \mid \mathcal{F}_n) = \prod_{k \in \mathcal{B}} (1 - \alpha_k) \le e^{-17 c_* K_n}$. Setting $c_1 = 16 c_*$ proves (1).
+
+\emph{(2)} Fix an $\mathcal{F}_n$-configuration in $E_{\mathrm{den}, n}$, with active set $\mathcal{B} \subseteq \mathcal{S}_n$ satisfying $|\mathcal{S}_n \setminus \mathcal{B}| \le K_n$, and let $\psi_{\mathcal{B}}(\theta) = \prod_{k \in \mathcal{B}} (1 - \alpha_k + \alpha_k e^{\mathrm{i} k\theta})$. By continuous Fourier inversion $\mathbb{Q}_n(S_{\mathcal{B}} = a \mid \mathcal{F}_n) = (2\pi)^{-1} \int_{-\pi}^{\pi} e^{-\mathrm{i} a\theta} \psi_{\mathcal{B}}(\theta)\, d\theta$ and $|e^{-\mathrm{i} a\theta} - e^{-\mathrm{i} b\theta}| \le |a - b|\,|\theta|$, one has
+\begin{align*}
+\mathbb{Q}_n(S_{\mathcal{B}} = a \mid \mathcal{F}_n) &\le \frac{1}{2\pi} \int_{-\pi}^{\pi} |\psi_{\mathcal{B}}(\theta)|\, d\theta, \\
+\bigl|\mathbb{Q}_n(S_{\mathcal{B}} = a \mid \mathcal{F}_n) - \mathbb{Q}_n(S_{\mathcal{B}} = b \mid \mathcal{F}_n)\bigr| &\le \frac{|a - b|}{2\pi} \int_{-\pi}^{\pi} |\theta|\,|\psi_{\mathcal{B}}(\theta)|\, d\theta.
+\end{align*}
+Each factor has $\alpha_k \ge c_*$ and $1 - \alpha_k > 1/2 \ge c_*$, so \eqref{eq:3.3} yields $|\psi_{\mathcal{B}}(\theta)| \le \exp\bigl(-c_*^2 \sum_{k \in \mathcal{B}} (1 - \cos(k\theta))\bigr)$:
+\begin{itemize}
+\item For $|\theta| \le 1/(4 K_n)$: the subblock $\mathcal{S}'_n = [2 K_n, 4 K_n]$ has cardinality $2 K_n + 1$, so $|\mathcal{B} \cap \mathcal{S}'_n| \ge K_n + 1$, and every $k \in \mathcal{B} \cap \mathcal{S}'_n$ satisfies $|k\theta| \le 1$, giving $1 - \cos(k\theta) \ge \frac{1}{3} k^2 \theta^2 \ge \frac{4}{3} K_n^2 \theta^2$. Hence $|\psi_{\mathcal{B}}(\theta)| \le \exp(-c_*^2 K_n^3 \theta^2)$.
+\item For $1/(4 K_n) < |\theta| \le \pi$: since $1 - \cos(k\theta) \le 2$ on the at most $K_n$ omitted indices $\mathcal{S}_n \setminus \mathcal{B}$ and $|\sin(\theta/2)| \ge |\theta|/\pi > 1/(4\pi K_n)$, the Dirichlet bound yields
+\[
+\sum_{k \in \mathcal{B}} \bigl(1 - \cos(k\theta)\bigr) \ge |\mathcal{S}_n| - \frac{1}{|\sin(\theta/2)|} - 2|\mathcal{S}_n \setminus \mathcal{B}| \ge 18 K_n - 4\pi K_n - 2 K_n = (16 - 4\pi) K_n > 3 K_n,
+\]
+so $|\psi_{\mathcal{B}}(\theta)| \le \exp(-3 c_*^2 K_n)$.
+\end{itemize}
+Integrating over $[-\pi, \pi]$ and using $\int_0^{\infty} 2\theta e^{-A\theta^2}\, d\theta = A^{-1}$ with $K_n \ge 1/\varepsilon_n$ yields
+\begin{align*}
+\int_{-\pi}^{\pi} |\psi_{\mathcal{B}}(\theta)|\, d\theta &\le \sqrt{\pi / c_*^2}\, K_n^{-3/2} + 2\pi e^{-3 c_*^2 K_n} \le 2\pi C_1 \varepsilon_n^{3/2}, \\
+\int_{-\pi}^{\pi} |\theta|\,|\psi_{\mathcal{B}}(\theta)|\, d\theta &\le c_*^{-2} K_n^{-3} + 2\pi^2 e^{-3 c_*^2 K_n} \le 2\pi C_2 \varepsilon_n^3.\qedhere
+\end{align*}
+\end{proof}
+
+\subsection{Local central limit theorem for $\widehat{W}_M$ and assembly of the main theorems}\label{subsec:assembly}
+
+\begin{lemma}[Local central limit theorem for the decoupled weight]\label{lem:5.2}
+Put $r_n = \lfloor \mu_n^{*} \rfloor$. Under $\mathbb{Q}_n$, as $n \to \infty$,
+\[
+\lim_{n \to \infty} \varepsilon_n^{-3/2}\, \mathbb{Q}_n\bigl(\widehat{W}_M = n + r_n\bigr) = \frac{\sqrt{3}}{\pi\sqrt{2\pi}}.
+\]
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:3.2} to the independent summands $X_{n, k} = \psi_M(k, g(k))$ ($k \in I_n = \{2, \dots, n + 1\}$) and targets $m_n = n + r_n$. To compare the moments of $X_{n, k}$ with the pure geometric moments of Lemma~\ref{lem:3.1}\textup{(2)}--\textup{(4)}, split $I_n$ at $k_0 = \lceil 12 \varepsilon_n^{-1/4} \log(1/\varepsilon_n) \rceil$:
+\begin{itemize}
+\item For $2 \le k \le k_0$: since $\psi_M(k, m) \le k m$ for $m \le M$ and $\psi_M(k, m) = (k - 1)m$ for $m > M$, elementary geometric-series bounds give $\mathbb{E}[X_{n, k}^r] \le C_r \varepsilon_n^{-r}$ for $r = 1, 2, 3$, and the same holds for the pure geometric variable on $k \in \{1, \dots, k_0\}$. Hence the contribution of $k \le k_0$ to the discrepancy between $(\mu_n, \sigma_n^2, \tau_n)$ and the pure geometric sums over $1 \le k \le n + 1$ is at most $O(k_0 \varepsilon_n^{-1}) = O(\varepsilon_n^{-5/4}\log(1/\varepsilon_n))$ for the mean, $O(k_0 \varepsilon_n^{-2}) = O(\varepsilon_n^{-9/4}\log(1/\varepsilon_n)) = o(\varepsilon_n^{-3})$ for the variance, and $O(k_0 \varepsilon_n^{-3}) = O(\varepsilon_n^{-13/4}\log(1/\varepsilon_n)) = o(\varepsilon_n^{-4})$ for the third moment.
+\item For $k_0 < k \le n + 1$: one has $(k - 1) y_0 \ge 10 \log(1/\varepsilon_n)$, so $q_n^{(k - 1)(M_n + 1)} \le \varepsilon_n^{10}$, forcing the upper-tail probability $\mathbb{Q}_n(g(k) > M_n) = O(\varepsilon_n^9)$ and modifying $\mathbb{E}[X_{n, k}^r]$ ($r = 1, 2, 3$) by $O(\varepsilon_n^2)$, which summed over $k \le n + 1 = O(\varepsilon_n^{-2})$ contributes $O(1)$.
+\end{itemize}
+Since $n = \pi^2/(6\varepsilon_n^2)$ and $r_n = O(\varepsilon_n^{-1}\log(1/\varepsilon_n))$ by Lemma~\ref{lem:4.3}\textup{(2)}, Lemma~\ref{lem:3.1}\textup{(2)}--\textup{(4)} yields $|m_n - \mu_n| = O(\varepsilon_n^{-5/4}\log(1/\varepsilon_n))$ (hence $\varepsilon_n^{13/10}|m_n - \mu_n| \to 0$), $\varepsilon_n^3 \sigma_n^2 \to \pi^2/3$, and $\tau_n = O(\varepsilon_n^{-4})$ (hence $\varepsilon_n^{41/10}\tau_n \to 0$). For $k \in [2 K_n, 20 K_n]$ with $K_n = \lfloor 1/\varepsilon_n \rfloor + 1$ (which obeys $2 < k\varepsilon_n \le 21$ and $M_n \ge 1$ for large $n$), $\widehat{Z}_{n, k} \le 4$, so $\mathbb{Q}_n(X_{n, k} = 0) = \widehat{Z}_{n, k}^{-1} \ge 1/4$ and $\mathbb{Q}_n(X_{n, k} = k) = \widehat{Z}_{n, k}^{-1} q_n^k \ge \frac{1}{4} e^{-21}$. Lemma~\ref{lem:3.2} gives $\mathbb{Q}_n(\widehat{W}_M = n + r_n) \sim \sqrt{3}\, \varepsilon_n^{3/2} / (\pi\sqrt{2\pi})$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.5}]
+Set $L_n = \lfloor \varepsilon_n^{-15/16} \rfloor$, so $\varepsilon_n L_n \le \varepsilon_n^{1/16} \to 0$, $L_n \varepsilon_n^3 \le \varepsilon_n^{33/16} = o(\varepsilon_n^{3/2})$, and by Chebyshev's inequality and Lemma~\ref{lem:4.3}\textup{(2)}, $\mathbb{Q}_n(|R_{\le M}^{*} - r_n| > L_n) \le \mathrm{Var}(R_{\le M}^{*})/(L_n - 1)^2 = O(\varepsilon_n^{1/8}\log(1/\varepsilon_n)) \to 0$. Define the $\mathcal{F}_n$-measurable good event
+\[
+\mathcal{E}_n = E_{\mathrm{den}, n} \cap \mathcal{G}_n \cap \bigl\{|R_{\le M}^{*} - r_n| \le L_n\bigr\},
+\]
+so $\delta_n = \mathbb{Q}_n(\mathcal{G}_n^c) + \mathbb{Q}_n(|R_{\le M}^{*} - r_n| > L_n) = O(\varepsilon_n^{1/8}\log(1/\varepsilon_n)) \to 0$ by Lemma~\ref{lem:4.3}\textup{(1)}. Split the expectation $J_n = \mathbb{E}_{\mathbb{Q}_n}\bigl[e^{\varepsilon_n(R_{\le M} - \Delta_M)}\, \mathbf{1}_{W(\mu(g)) = n}\bigr]$ of \eqref{eq:4.5} over the three disjoint events $\mathcal{E}_n \cap E_{1, n}$, $(E_{\mathrm{den}, n} \setminus \mathcal{E}_n) \cap E_{1, n}$, and $E_{\mathrm{bad}, n} = E_{\mathrm{den}, n}^c \cup (E_{\mathrm{den}, n} \cap E_{1, n}^c)$:
+\begin{enumerate}
+\item \emph{Negligible event $E_{\mathrm{bad}, n}$.} Deterministically, $R_{\le M}(g) - \Delta_M(g) \le \sum_{m = 1}^{M_n} m \le M_n^2 \le \varepsilon_n^{-3/2}$, so $e^{\varepsilon_n(R_{\le M} - \Delta_M)} \le e^{\varepsilon_n^{-1/2}}$. By Lemma~\ref{lem:5.1}\textup{(1)}, $\mathbb{E}\bigl[e^{\varepsilon_n(R_{\le M} - \Delta_M)} \mathbf{1}_{E_{\mathrm{bad}, n}}\bigr] \le e^{\varepsilon_n^{-1/2} - c_1/\varepsilon_n} = o(\varepsilon_n^{3/2} e^{\varepsilon_n r_n})$.
+\item \emph{Moderate tail $(E_{\mathrm{den}, n} \setminus \mathcal{E}_n) \cap E_{1, n}$.} Here $R_{\le M} = R_{\le M}^{*}$ and $\Delta_M \ge 0$, so $e^{\varepsilon_n(R_{\le M} - \Delta_M)} \le e^{\varepsilon_n R_{\le M}^{*}}$, and $W(\mu(g)) = n$ takes the form $S_{\mathcal{B}} = n + R_{\le M}^{*} - \Delta_M - W_{\mathrm{res}}$, whose right-hand side is $\mathcal{F}_n$-measurable. Conditioning on $\mathcal{F}_n$, applying the pointwise bound of Lemma~\ref{lem:5.1}\textup{(2)}, and applying Cauchy--Schwarz with Lemma~\ref{lem:4.3}\textup{(3)} (since $|r_n - \mu_n^{*}| \le 1$) gives
+\begin{align*}
+\mathbb{E}\left[e^{\varepsilon_n(R_{\le M} - \Delta_M)} \mathbf{1}_{(E_{\mathrm{den}, n} \setminus \mathcal{E}_n) \cap E_{1, n}}\right]
+&\le C_1 \varepsilon_n^{3/2}\, \mathbb{E}\left[e^{\varepsilon_n R_{\le M}^{*}} \mathbf{1}_{E_{\mathrm{den}, n} \setminus \mathcal{E}_n}\right] \\
+&\le C_1 \varepsilon_n^{3/2} e^{\varepsilon_n r_n + \varepsilon_n} \sqrt{2 \delta_n}
+= o\bigl(\varepsilon_n^{3/2} e^{\varepsilon_n r_n}\bigr).
+\end{align*}
+\item \emph{Good event $\mathcal{E}_n \cap E_{1, n}$.} On $\mathcal{E}_n \cap E_{1, n}$, one has $\Delta_M = 0$, $R_{\le M} = R_{\le M}^{*}$, $e^{\varepsilon_n R_{\le M}} = \bigl(1 + O(\varepsilon_n L_n)\bigr) e^{\varepsilon_n r_n}$, and $W(\mu(g)) = n$ holds if and only if $S_{\mathcal{B}} = n + R_{\le M}^{*} - W_{\mathrm{res}}$. Removing the constraint $E_{1, n}$ inside $\mathcal{E}_n$ alters $\mathbb{Q}_n(S_{\mathcal{B}} = n + R_{\le M}^{*} - W_{\mathrm{res}})$ by at most $\mathbb{Q}_n(E_{\mathrm{den}, n} \cap E_{1, n}^c) \le e^{-c_1/\varepsilon_n} = o(\varepsilon_n^{3/2})$, and for every $\mathcal{F}_n$-configuration in $\mathcal{E}_n$ the Lipschitz bound of Lemma~\ref{lem:5.1}\textup{(2)} gives
+\[
+\bigl|\mathbb{Q}_n(S_{\mathcal{B}} = n + R_{\le M}^{*} - W_{\mathrm{res}} \mid \mathcal{F}_n) - \mathbb{Q}_n(S_{\mathcal{B}} = n + r_n - W_{\mathrm{res}} \mid \mathcal{F}_n)\bigr| \le C_2 L_n \varepsilon_n^3 = o(\varepsilon_n^{3/2}).
+\]
+Finally, $\bigl|\mathbb{Q}_n(\{\widehat{W}_M = n + r_n\} \cap \mathcal{E}_n) - \mathbb{Q}_n(\widehat{W}_M = n + r_n)\bigr| \le \mathbb{Q}_n(E_{\mathrm{den}, n}^c) + C_1 \varepsilon_n^{3/2} \delta_n = o(\varepsilon_n^{3/2})$ by conditioning on $\mathcal{F}_n$ on $E_{\mathrm{den}, n} \setminus \mathcal{E}_n$.
+\end{enumerate}
+Combining (1)--(3) with Lemma~\ref{lem:5.2} yields $e^{-\varepsilon_n r_n} \varepsilon_n^{-3/2} J_n \to \sqrt{3} / (\pi\sqrt{2\pi})$. Substituting into \eqref{eq:4.5}, write $\widehat{Z}_n = (1 + o(1))(1 - q_n) \bigl(\prod_{k = 1}^{n + 1} (1 - q_n^k)^{-1}\bigr) e^{\mathcal{U}(n)}$, and apply $1 - q_n \sim \varepsilon_n$, $\prod_{k = 1}^{n + 1} (1 - q_n^k)^{-1} \sim \sqrt{\varepsilon_n / (2\pi)}\, e^{n\varepsilon_n}$ (Lemma~\ref{lem:3.1}\textup{(1)}), $e^{\varepsilon_n r_n} = (1 + O(\varepsilon_n)) e^{\mathcal{L}(n)}$ (Lemma~\ref{lem:4.3}\textup{(2)}), and $e^{\mathcal{U}(n) + \mathcal{L}(n)} \sim \varepsilon_n^{-1/2} e^{3(1 - \gamma)/2}$ (Theorem~\ref{thm:1.4}\textup{(3)}) to obtain
+\[
+\tilde{a}(n) = q_n^{-n} \widehat{Z}_n J_n
+\sim e^{2n\varepsilon_n} \cdot \varepsilon_n \sqrt{\frac{\varepsilon_n}{2\pi}} \cdot \varepsilon_n^{-1/2} e^{3(1 - \gamma)/2} \cdot \frac{\sqrt{3}\, \varepsilon_n^{3/2}}{\pi\sqrt{2\pi}}
+= \frac{\sqrt{3}\, e^{3(1 - \gamma)/2}}{2\pi^2}\, \varepsilon_n^{5/2}\, e^{\pi\sqrt{2n/3}}.
+\]
+Since $\varepsilon_n^{5/2} = \pi^{5/2} / (6^{5/4} n^{5/4})$ and $\sqrt{3}\, \pi^{5/2} / (2\pi^2 \cdot 6^{5/4}) = \sqrt{\pi} / (4 \cdot 2^{1/4} \cdot 3^{3/4}) = C e^{-3(1 - \gamma)/2}$, the right-hand side equals $\Psi(n)$, proving $\tilde{a}(n) / \Psi(n) \to 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.6}]
+By Theorem~\ref{thm:1.1}, $a(n) / \Psi(n) = \tilde{a}(n) / \Psi(n) - e(n) / \Psi(n)$ and $0 \le e(n) / \Psi(n) \le 4 C^{-1} (n + 1)^2 n^{5/4} \exp\bigl(-\pi(\sqrt{2/3} - 2/3)\sqrt{n}\bigr) \to 0$ as $n \to \infty$, since $2/3 > (2/3)^2 = 4/9$ implies $\sqrt{2/3} > 2/3$. Applying Theorem~\ref{thm:1.5} gives $a(n) / \Psi(n) \to 1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:1.7}]
+Part (1) was proved in Section~\ref{subsec:expbounds}. For (2), fix $c \ge 2$ and $b \in \mathbb{Z}$, and set $N_n = (c - 1)n + b \to \infty$ as $n \to \infty$. By Theorem~\ref{thm:1.5}, $\tilde{a}(N_n) / \Psi(N_n) \to 1$. Writing $\Psi_c(n) = (C / (c - 1)^{5/4}) e^{\pi\sqrt{2(c - 1)n/3}} / n^{5/4}$, one has $(N_n / ((c - 1)n))^{-5/4} = (1 + b/((c - 1)n))^{-5/4} \to 1$ and
+\[
+\sqrt{\frac{2 N_n}{3}} - \sqrt{\frac{2(c - 1)n}{3}} = \frac{2b / 3}{\sqrt{2 N_n / 3} + \sqrt{2(c - 1)n / 3}} \to 0,
+\]
+so $\Psi(N_n) / \Psi_c(n) \to 1$ and hence $\tilde{a}(N_n) / \Psi_c(n) \to 1$. By part (1) and Lemma~\ref{lem:2.4}, $\bigl|a_{c, b}(n) - \tilde{a}(N_n)\bigr| / \Psi_c(n)$ is bounded for large $n$ by $O\bigl(n^{13/4} \exp(-\pi[\sqrt{2(c - 1)n/3} - \sqrt{2((c - 4/3)n + b)/3}])\bigr)$, which tends to $0$ because $\sqrt{c - 1} - \sqrt{c - 4/3} = (1/3)/(\sqrt{c - 1} + \sqrt{c - 4/3}) > 0$. Therefore $a_{c, b}(n) / \Psi_c(n) \to 1$. Finally, for (3), dividing $a_{c, b}(n) / \Psi_c(n) \to 1$ by $p((c - 1)n) / \bigl(e^{\pi\sqrt{2(c - 1)n/3}} / (4(c - 1)n\sqrt{3})\bigr) \to 1$ (from Theorem~\ref{thm:1.3} evaluated along $(c - 1)n$) cancels $e^{\pi\sqrt{2(c - 1)n/3}}$ and gives
+\[
+\frac{a_{c, b}(n)}{p((c - 1)n)}\bigl(6(c - 1)n\bigr)^{1/4}
+\longrightarrow 4\sqrt{3}\, C \cdot 6^{1/4}
+= \frac{4\sqrt{3}\, \sqrt{\pi}\, e^{3(1 - \gamma)/2}}{4 \cdot 2^{1/4} \cdot 3^{3/4}} \cdot 2^{1/4} \cdot 3^{1/4}
+= \sqrt{\pi}\, e^{3(1 - \gamma)/2}.\qedhere
+\]
+\end{proof}
+
+\section{Formal Verification Index}\label{sec:index}
+
+Every definition, intermediate lemma, and main theorem (Theorems~\ref{thm:1.1}--\ref{thm:1.7}) in Sections~\ref{sec:intro}--\ref{sec:smooth} has been mechanically verified end-to-end in the standalone module \texttt{OeisA403226.lean} using only standard integer partition, Stirling, Euler--Mascheroni, and $\zeta(2)$ preliminaries and no unproved assumptions. Table~\ref{tab:3} maps the twenty-six exported declarations of \texttt{OeisA403226} to their counterparts in Sections~\ref{sec:intro}--\ref{sec:smooth} and their exact line numbers in \texttt{OeisA403226.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exported definitions and theorems in \texttt{OeisA403226.lean} and their correspondence with Sections~\ref{sec:intro}--\ref{sec:smooth}.}\label{tab:3}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllr@{}}
+\toprule
+Declaration & Kind & Paper counterpart & Line \\
+\midrule
+\texttt{distinctMultSet} & \texttt{def} & Distinct multiplicity set $\mathcal{M}(\lambda)$ in \eqref{eq:1.1} & \ghline{23} \\
+\texttt{distinctMultSum} & \texttt{def} & Sum of distinct multiplicities $R(\lambda)$ in \eqref{eq:1.1} & \ghline{27} \\
+\texttt{a403226} & \texttt{def} & OEIS A403226 count $a(n)$ in \eqref{eq:1.2} & \ghline{32} \\
+\texttt{partitionCount} & \texttt{def} & Partition function $p(n)$ in \eqref{eq:1.4} & \ghline{36} \\
+\texttt{reducedWeight} & \texttt{def} & Reduced weight $W(\mu) = |\mu| - R(\mu)$ in \eqref{eq:1.5} & \ghline{40} \\
+\texttt{reducedCoreCount} & \texttt{def} & Reduced-weight core count $\tilde{a}(w)$ in \eqref{eq:1.6} & \ghline{44} \\
+\texttt{collisionDefect} & \texttt{def} & Collision defect $e(n)$ in \eqref{eq:1.7} & \ghline{51} \\
+\texttt{linearMultPartitionCount} & \texttt{def} & Linear family $a_{c, b}(n)$ in \eqref{eq:1.8} & \ghline{58} \\
+\texttt{forwardCollisionDefect} & \texttt{def} & Forward collision defect $e^{-}_{c, b}(n)$ & \ghline{64} \\
+\texttt{reverseCollisionDefect} & \texttt{def} & Reverse collision defect $e^{+}_{c, b}(n)$ & \ghline{72} \\
+\texttt{hardyRamanujanAsymptotic} & \texttt{def} & Hardy--Ramanujan term $e^{\pi\sqrt{2n/3}}/(4n\sqrt{3})$ & \ghline{79} \\
+\texttt{saddleScale} & \texttt{def} & Saddle parameter $\varepsilon_n = \pi/\sqrt{6n}$ & \ghline{83} \\
+\texttt{cutoffMult} & \texttt{def} & Multiplicity cutoff $M_n = \lfloor \varepsilon_n^{-3/4} \rfloor$ & \ghline{87} \\
+\texttt{partPartitionFn} & \texttt{def} & Decoupled partition factor $Z_{n, k}$ in \eqref{eq:1.9} & \ghline{92} \\
+\texttt{upperTailLogFactor} & \texttt{def} & Macroscopic log-ratio $\mathcal{U}(n)$ in \eqref{eq:1.10} & \ghline{99} \\
+\texttt{lowerTailScaledMean} & \texttt{def} & Scaled mesoscopic mean $\mathcal{L}(n)$ in \eqref{eq:1.11} & \ghline{104} \\
+\texttt{jovovicConstant} & \texttt{def} & Prefactor $C$ in \eqref{eq:1.12} & \ghline{113} \\
+\texttt{a403226Asymptotic} & \texttt{def} & Leading asymptotic $\Psi(n)$ in \eqref{eq:1.12} & \ghline{118} \\
+\texttt{linearMultAsymptotic} & \texttt{def} & Supercritical asymptotic $\Psi_c(n)$ (Theorem~\ref{thm:1.7}) & \ghline{124} \\
+\texttt{a403226\string_reduced\string_weight\string_decomposition} & \texttt{theorem} & Theorem~\ref{thm:1.1} & \ghline{4453} \\
+\texttt{linear\string_regime\string_subcritical\string_and\string_critical} & \texttt{theorem} & Theorem~\ref{thm:1.2} & \ghline{4467} \\
+\texttt{hardy\string_ramanujan\string_partition\string_asymptotic} & \texttt{theorem} & Theorem~\ref{thm:1.3} & \ghline{4988} \\
+\texttt{dual\string_euler\string_mascheroni\string_saddle\string_limit} & \texttt{theorem} & Theorem~\ref{thm:1.4} & \ghline{5316} \\
+\texttt{reducedCoreCount\string_asymptotic} & \texttt{theorem} & Theorem~\ref{thm:1.5} & \ghline{7764} \\
+\texttt{oeis\string_a403226} & \texttt{theorem} & Theorem~\ref{thm:1.6} (OEIS A403226) & \ghline{7978} \\
+\texttt{linear\string_regime\string_supercritical\string_asymptotic} & \texttt{theorem} & Theorem~\ref{thm:1.7} & \ghline{8051} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+
+\begin{thebibliography}{9}
+
+\bibitem{CPSW99}
+S.~Corteel, B.~Pittel, C.~D. Savage, and H.~S. Wilf, \emph{On the multiplicity of parts in a random partition}, Random Structures Algorithms \textbf{14} (1999), no.~2, 185--197. \url{https://doi.org/10.1002/(SICI)1098-2418(199903)14:2%3C185::AID-RSA4%3E3.0.CO;2-F}
+
+\bibitem{EL41}
+P.~Erd\H{o}s and J.~Lehner, \emph{The distribution of the number of summands in the partitions of a positive integer}, Duke Math. J. \textbf{8} (1941), no.~2, 335--345. \url{https://doi.org/10.1215/S0012-7094-41-00826-8}
+
+\bibitem{FJW12}
+J.~A. Fill, S.~Janson, and M.~D. Ward, \emph{Partitions with distinct multiplicities of parts: on an ``unsolved problem'' posed by Herbert Wilf}, Electron. J. Combin. \textbf{19} (2012), no.~2, Paper 18, 1--33. \url{https://doi.org/10.37236/2128}
+
+\bibitem{Fri93}
+B.~Fristedt, \emph{The structure of random partitions of large integers}, Trans. Amer. Math. Soc. \textbf{337} (1993), no.~2, 703--735. \url{https://doi.org/10.1090/S0002-9947-1993-1094553-1}
+
+\bibitem{GS95}
+W.~M.~Y. Goh and E.~Schmutz, \emph{The number of distinct part sizes in a random integer partition}, J. Combin. Theory Ser. A \textbf{69} (1995), no.~1, 149--158. \url{https://doi.org/10.1016/0097-3165(95)90111-6}
+
+\bibitem{HR18}
+G.~H. Hardy and S.~Ramanujan, \emph{Asymptotic formulae in combinatory analysis}, Proc. London Math. Soc. (2) \textbf{17} (1918), no.~1, 75--115. \url{https://doi.org/10.1112/plms/s2-17.1.75}
+
+\bibitem{Jov26}
+Vladeta Jovovic, \emph{Sequence A403226: Number of integer partitions of $2n$ whose sum of distinct multiplicities is $n$}, The On-Line Encyclopedia of Integer Sequences, December 4, 2026 (published December 5, 2026). \url{https://oeis.org/A403226}
+
+\bibitem{Ral12}
+D.~Ralaivaosaona, \emph{On the distribution of multiplicities in integer partitions}, Ann. Comb. \textbf{16} (2012), no.~4, 871--889. \url{https://doi.org/10.1007/s00026-012-0165-2}
+
+\end{thebibliography}
+
+\end{document}
